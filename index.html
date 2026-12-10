@@ -44,7 +44,7 @@
   .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
 
   /* Header */
-  header { padding: 96px 0 56px; }
+  header { padding: 56px 0 28px; }
   .mark {
     display: inline-flex; align-items: center; gap: 10px;
     font: 500 14px/1 Inter, sans-serif; color: var(--text-2);
@@ -54,7 +54,7 @@
   .mark i { width: 8px; height: 8px; border-radius: 50%; background: var(--tools); box-shadow: 0 0 12px var(--tools); }
   h1 {
     font: 700 clamp(40px, 6vw, 64px)/1 "Space Grotesk", Inter, sans-serif;
-    letter-spacing: -.04em; margin: 28px 0 22px;
+    letter-spacing: -.04em; margin: 20px 0 12px;
   }
   h1 span { color: var(--text-3); }
   .lede { max-width: 620px; font-size: 19px; color: var(--text-2); }
@@ -64,8 +64,9 @@
   nav.filter {
     position: sticky; top: 0; z-index: 10;
     padding: 14px 0; margin-bottom: 8px;
-    background: linear-gradient(var(--bg) 70%, transparent);
+    transition: background .2s;
   }
+  nav.filter.stuck { background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); margin: 0 -28px 8px; padding: 14px 28px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
   .chip {
     font: 500 14px/1 Inter, sans-serif; color: var(--text-2);
@@ -76,7 +77,7 @@
   .chip.on { color: #0b0c10; background: var(--text); border-color: var(--text); }
 
   /* Sections */
-  section { padding: 40px 0 24px; }
+  section { padding: 24px 0 16px; }
   section.hide { display: none; }
   .sec-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 26px; }
   .sec-head h2 { font: 700 30px/1.1 "Space Grotesk", sans-serif; letter-spacing: -.02em; }
@@ -151,7 +152,7 @@
 
   @media (max-width: 560px) {
     .wrap { padding: 0 18px; }
-    header { padding: 64px 0 36px; }
+    header { padding: 36px 0 20px; }
     .grid { grid-template-columns: 1fr; }
     .lede { font-size: 17px; }
     .sec-head { flex-wrap: wrap; row-gap: 4px; }
@@ -341,6 +342,10 @@
 <script>
   // Stagger the cards' entrance
   document.querySelectorAll('.card').forEach(function (c, i) { c.style.animationDelay = (i % 6) * 70 + 'ms'; });
+  // Give the filter bar a background only once it sticks to the top
+  var bar = document.querySelector('nav.filter'), mark = document.createElement('div');
+  bar.parentNode.insertBefore(mark, bar);
+  new IntersectionObserver(function (e) { bar.classList.toggle('stuck', !e[0].isIntersecting); }).observe(mark);
   // Filter chips
   var chips = document.querySelectorAll('.chip');
   chips.forEach(function (b) {
