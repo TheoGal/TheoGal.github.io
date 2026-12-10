@@ -141,19 +141,13 @@
   .card {
     position: relative; display: flex; flex-direction: column;
     background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-    overflow: hidden; transition: transform .25s ease, border-color .25s, box-shadow .25s;
-  }
-  .card:hover {
-    transform: translateY(-4px);
-    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-    box-shadow: 0 24px 60px -24px color-mix(in srgb, var(--accent) 50%, transparent);
+    overflow: hidden;
   }
   .shot {
     position: relative; aspect-ratio: 16 / 10; overflow: hidden;
     background: var(--card-2); border-bottom: 1px solid var(--line);
   }
-  .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; transition: transform .6s ease; }
-  .card:hover .shot img { transform: scale(1.03); }
+  .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
   .shot.contain { display: grid; place-items: center; padding: 28px; background: radial-gradient(circle at 50% 40%, var(--stage-a), var(--stage-b)); }
   .shot.contain img { height: auto; object-fit: contain; }
   .shot.pair { display: grid; grid-template-columns: 1fr 34%; gap: 10px; padding: 14px; align-items: center; background: radial-gradient(circle at 30% 30%, var(--stage-a), var(--stage-b)); }
