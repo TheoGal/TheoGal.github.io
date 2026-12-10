@@ -9,12 +9,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}</script>
 <style>
   :root {
     --bg: #17191f;
     --card: #20232b;
     --card-2: #272b35;
     --line: rgba(255, 255, 255, .09);
+    --line-hi: rgba(255, 255, 255, .25);
+    --tint: rgba(255, 255, 255, .05);
+    --tint-lo: rgba(255, 255, 255, .02);
+    --ink: #0b0c10;
+    --shadow: rgba(0, 0, 0, .45);
+    --stage-a: #2a2f3c;
+    --stage-b: #1c1f27;
+    --glow: 1;
     --text: #eceef3;
     --text-2: #9aa0ad;
     --text-3: #6b7180;
@@ -31,6 +40,7 @@
     font: 400 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
+    transition: background .25s, color .25s;
   }
   body::before {
     content: '';
@@ -43,15 +53,53 @@
   a { color: inherit; text-decoration: none; }
   .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
 
+  /* Light theme */
+  [data-theme="light"] {
+    --bg: #f3f4f7;
+    --card: #ffffff;
+    --card-2: #e9ebf0;
+    --line: rgba(20, 24, 34, .10);
+    --line-hi: rgba(20, 24, 34, .28);
+    --tint: rgba(20, 24, 34, .06);
+    --tint-lo: rgba(255, 255, 255, .7);
+    --text: #14161c;
+    --text-2: #4a505e;
+    --text-3: #777d8b;
+    --tv: #2f6fef;
+    --music: #e68a00;
+    --tools: #13a874;
+    --ink: #ffffff;
+    --shadow: rgba(20, 24, 34, .18);
+    --stage-a: #f7f8fb;
+    --stage-b: #e3e6ed;
+  }
+  [data-theme="light"] .tags span:first-child { color: color-mix(in srgb, var(--accent) 70%, #000); }
+  [data-theme="light"] body::before { opacity: .6; }
+  [data-theme="light"] .btn.main.music, [data-theme="light"] .music .btn.main { color: #1a1206; }
+
+  /* Theme switch */
+  header { position: relative; }
+  .theme {
+    position: absolute; top: 56px; right: 0;
+    width: 42px; height: 42px; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer;
+    color: var(--text-2); background: var(--card); border: 1px solid var(--line);
+    transition: color .2s, border-color .2s, background .2s;
+  }
+  .theme:hover { color: var(--text); border-color: var(--line-hi); }
+  .theme svg { width: 18px; height: 18px; }
+  .theme .sun, [data-theme="light"] .theme .moon { display: none; }
+  [data-theme="light"] .theme .sun { display: block; }
+
   /* Header */
   header { padding: 56px 0 28px; }
   .mark {
     display: inline-flex; align-items: center; gap: 10px;
     font: 500 14px/1 Inter, sans-serif; color: var(--text-2);
     padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px;
-    background: rgba(255, 255, 255, .02); transition: color .2s, border-color .2s;
+    background: var(--tint-lo); transition: color .2s, border-color .2s;
   }
-  a.mark:hover { color: var(--text); border-color: rgba(255, 255, 255, .25); }
+  a.mark:hover { color: var(--text); border-color: var(--line-hi); }
   .mark i { width: 8px; height: 8px; border-radius: 50%; background: var(--tools); box-shadow: 0 0 12px var(--tools); }
   h1 {
     font: 700 clamp(40px, 6vw, 64px)/1 "Space Grotesk", Inter, sans-serif;
@@ -67,15 +115,15 @@
     padding: 14px 0; margin-bottom: 8px;
     transition: background .2s;
   }
-  nav.filter.stuck { background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); margin: 0 -28px 8px; padding: 14px 28px; }
+  nav.filter.stuck { background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); margin: 0 -28px 8px; padding: 14px 28px; border-radius: 0 0 16px 16px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
   .chip {
     font: 500 14px/1 Inter, sans-serif; color: var(--text-2);
     padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line);
     background: var(--card); cursor: pointer; transition: color .2s, border-color .2s, background .2s;
   }
-  .chip:hover { color: var(--text); border-color: rgba(255, 255, 255, .2); }
-  .chip.on { color: #0b0c10; background: var(--text); border-color: var(--text); }
+  .chip:hover { color: var(--text); border-color: var(--line-hi); }
+  .chip.on { color: var(--bg); background: var(--text); border-color: var(--text); }
 
   /* Sections */
   section { padding: 24px 0 16px; }
@@ -107,9 +155,9 @@
   }
   .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; transition: transform .6s ease; }
   .card:hover .shot img { transform: scale(1.03); }
-  .shot.contain { display: grid; place-items: center; padding: 28px; background: radial-gradient(circle at 50% 40%, #2a2f3c, #1c1f27); }
+  .shot.contain { display: grid; place-items: center; padding: 28px; background: radial-gradient(circle at 50% 40%, var(--stage-a), var(--stage-b)); }
   .shot.contain img { height: auto; object-fit: contain; }
-  .shot.pair { display: grid; grid-template-columns: 1fr 34%; gap: 10px; padding: 14px; align-items: center; background: radial-gradient(circle at 30% 30%, #282c36, #1c1f26); }
+  .shot.pair { display: grid; grid-template-columns: 1fr 34%; gap: 10px; padding: 14px; align-items: center; background: radial-gradient(circle at 30% 30%, var(--stage-a), var(--stage-b)); }
   .shot.pair img { border-radius: 8px; height: auto; }
   .shot.pair img:last-child { border-radius: 10px; }
 
@@ -118,7 +166,7 @@
   .icon {
     width: 64px; height: 64px; border-radius: 16px; flex: none;
     background: var(--card-2); border: 3px solid var(--card);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, .45); overflow: hidden;
+    box-shadow: 0 8px 24px var(--shadow); overflow: hidden;
     display: grid; place-items: center; position: relative; z-index: 1;
   }
   .icon img { width: 100%; height: 100%; object-fit: cover; }
@@ -126,7 +174,7 @@
   .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 12px; }
   .tags span {
     font: 500 12px/1 Inter, sans-serif; color: var(--text-2);
-    padding: 6px 9px; border-radius: 6px; background: rgba(255, 255, 255, .05);
+    padding: 6px 9px; border-radius: 6px; background: var(--tint);
   }
   .tags span:first-child { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
   .desc { color: var(--text-2); font-size: 15px; flex: 1; }
@@ -137,8 +185,8 @@
     font: 500 14px/1 Inter, sans-serif; padding: 11px 15px; border-radius: 10px;
     border: 1px solid var(--line); color: var(--text); transition: background .2s, border-color .2s, color .2s;
   }
-  .btn:hover { border-color: rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .04); }
-  .btn.main { background: var(--accent); border-color: var(--accent); color: #0b0c10; }
+  .btn:hover { border-color: var(--line-hi); background: var(--tint); }
+  .btn.main { background: var(--accent); border-color: var(--accent); color: var(--ink); }
   .btn.main:hover { filter: brightness(1.1); background: var(--accent); }
   .btn svg { width: 16px; height: 16px; flex: none; }
 
@@ -154,6 +202,7 @@
   @media (max-width: 560px) {
     .wrap { padding: 0 18px; }
     header { padding: 36px 0 20px; }
+    .theme { top: 32px; }
     .grid { grid-template-columns: 1fr; }
     .lede { font-size: 17px; }
     .sec-head { flex-wrap: wrap; row-gap: 4px; }
@@ -166,6 +215,10 @@
 
 <div class="wrap">
   <header>
+    <button class="theme" type="button" aria-label="Switch between dark and light theme" title="Dark / light">
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+    </button>
     <a class="mark" href="https://github.com/TheoGal"><i></i>github.com/TheoGal</a>
     <h1>TheoGal<span>.</span></h1>
     <p class="lede">Passionate about music, technology and everything in between</p>
@@ -343,6 +396,12 @@
 <script>
   // Stagger the cards' entrance
   document.querySelectorAll('.card').forEach(function (c, i) { c.style.animationDelay = (i % 6) * 70 + 'ms'; });
+  // Theme switch: dark by default, the choice is remembered in this browser
+  document.querySelector('.theme').addEventListener('click', function () {
+    var light = document.documentElement.getAttribute('data-theme') !== 'light';
+    if (light) document.documentElement.setAttribute('data-theme', 'light'); else document.documentElement.removeAttribute('data-theme');
+    try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) {}
+  });
   // Give the filter bar a background only once it sticks to the top
   var bar = document.querySelector('nav.filter'), mark = document.createElement('div');
   bar.parentNode.insertBefore(mark, bar);
