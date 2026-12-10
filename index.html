@@ -49,8 +49,9 @@
     display: inline-flex; align-items: center; gap: 10px;
     font: 500 14px/1 Inter, sans-serif; color: var(--text-2);
     padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px;
-    background: rgba(255, 255, 255, .02);
+    background: rgba(255, 255, 255, .02); transition: color .2s, border-color .2s;
   }
+  a.mark:hover { color: var(--text); border-color: rgba(255, 255, 255, .25); }
   .mark i { width: 8px; height: 8px; border-radius: 50%; background: var(--tools); box-shadow: 0 0 12px var(--tools); }
   h1 {
     font: 700 clamp(40px, 6vw, 64px)/1 "Space Grotesk", Inter, sans-serif;
@@ -165,7 +166,7 @@
 
 <div class="wrap">
   <header>
-    <span class="mark"><i></i>github.com/TheoGal</span>
+    <a class="mark" href="https://github.com/TheoGal"><i></i>github.com/TheoGal</a>
     <h1>TheoGal<span>.</span></h1>
     <p class="lede">Passionate about music, technology and everything in between</p>
   </header>
