@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TheoGal - projects</title>
+<meta name="description" content="Apps for LG webOS TVs, music-making tools and small utilities by TheoGal.">
+<link rel="icon" href="https://raw.githubusercontent.com/TheoGal/teledrome/main/docs/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0c10;
+    --card: #14161c;
+    --card-2: #191c24;
+    --line: rgba(255, 255, 255, .08);
+    --text: #eceef3;
+    --text-2: #9aa0ad;
+    --text-3: #6b7180;
+    --tv: #4d8bff;
+    --music: #ffad42;
+    --tools: #3fd19a;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 400 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(900px 500px at 10% -10%, rgba(77, 139, 255, .16), transparent 60%),
+      radial-gradient(800px 500px at 95% 10%, rgba(255, 173, 66, .10), transparent 60%),
+      radial-gradient(700px 500px at 50% 110%, rgba(63, 209, 154, .08), transparent 60%);
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+
+  /* Header */
+  header { padding: 96px 0 56px; }
+  .mark {
+    display: inline-flex; align-items: center; gap: 10px;
+    font: 500 14px/1 Inter, sans-serif; color: var(--text-2);
+    padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px;
+    background: rgba(255, 255, 255, .02);
+  }
+  .mark i { width: 8px; height: 8px; border-radius: 50%; background: var(--tools); box-shadow: 0 0 12px var(--tools); }
+  h1 {
+    font: 700 clamp(48px, 9vw, 104px)/.95 "Space Grotesk", Inter, sans-serif;
+    letter-spacing: -.04em; margin: 28px 0 22px;
+  }
+  h1 span { color: var(--text-3); }
+  .lede { max-width: 620px; font-size: 19px; color: var(--text-2); }
+  .lede b { color: var(--text); font-weight: 500; }
+  .stats { display: flex; gap: 36px; margin-top: 40px; flex-wrap: wrap; }
+  .stats div { font: 700 34px/1 "Space Grotesk", sans-serif; }
+  .stats small { display: block; margin-top: 8px; font: 400 13px/1 Inter, sans-serif; color: var(--text-3); letter-spacing: .04em; text-transform: uppercase; }
+
+  /* Filter */
+  nav.filter {
+    position: sticky; top: 0; z-index: 10;
+    padding: 14px 0; margin-bottom: 8px;
+    background: linear-gradient(var(--bg) 70%, transparent);
+  }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    font: 500 14px/1 Inter, sans-serif; color: var(--text-2);
+    padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--card); cursor: pointer; transition: color .2s, border-color .2s, background .2s;
+  }
+  .chip:hover { color: var(--text); border-color: rgba(255, 255, 255, .2); }
+  .chip.on { color: #0b0c10; background: var(--text); border-color: var(--text); }
+
+  /* Sections */
+  section { padding: 40px 0 24px; }
+  section.hide { display: none; }
+  .sec-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 26px; }
+  .sec-head h2 { font: 700 30px/1.1 "Space Grotesk", sans-serif; letter-spacing: -.02em; }
+  .sec-head p { color: var(--text-3); font-size: 15px; }
+  .sec-head::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--accent); align-self: center; flex: none; }
+  .tv { --accent: var(--tv); }
+  .music { --accent: var(--music); }
+  .tools { --accent: var(--tools); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 22px; }
+
+  /* Cards */
+  .card {
+    position: relative; display: flex; flex-direction: column;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    overflow: hidden; transition: transform .25s ease, border-color .25s, box-shadow .25s;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    box-shadow: 0 24px 60px -24px color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+  .shot {
+    position: relative; aspect-ratio: 16 / 10; overflow: hidden;
+    background: var(--card-2); border-bottom: 1px solid var(--line);
+  }
+  .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; transition: transform .6s ease; }
+  .card:hover .shot img { transform: scale(1.03); }
+  .shot.contain { display: grid; place-items: center; padding: 28px; background: radial-gradient(circle at 50% 40%, #1f2330, #12141a); }
+  .shot.contain img { height: auto; object-fit: contain; }
+  .shot.pair { display: grid; grid-template-columns: 1fr 34%; gap: 10px; padding: 14px; align-items: center; background: radial-gradient(circle at 30% 30%, #1d2129, #111318); }
+  .shot.pair img { border-radius: 8px; height: auto; }
+  .shot.pair img:last-child { border-radius: 10px; }
+
+  .body { padding: 22px 22px 20px; display: flex; flex-direction: column; flex: 1; }
+  .title { display: flex; align-items: center; gap: 14px; margin-top: -50px; }
+  .icon {
+    width: 64px; height: 64px; border-radius: 16px; flex: none;
+    background: var(--card-2); border: 3px solid var(--card);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .45); overflow: hidden;
+    display: grid; place-items: center; position: relative; z-index: 1;
+  }
+  .icon img { width: 100%; height: 100%; object-fit: cover; }
+  .title h3 { font: 700 22px/1.2 "Space Grotesk", sans-serif; letter-spacing: -.01em; margin-top: 44px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 12px; }
+  .tags span {
+    font: 500 12px/1 Inter, sans-serif; color: var(--text-2);
+    padding: 6px 9px; border-radius: 6px; background: rgba(255, 255, 255, .05);
+  }
+  .tags span:first-child { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .desc { color: var(--text-2); font-size: 15px; flex: 1; }
+  .desc em { color: var(--text); font-style: normal; }
+  .links { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    font: 500 14px/1 Inter, sans-serif; padding: 11px 15px; border-radius: 10px;
+    border: 1px solid var(--line); color: var(--text); transition: background .2s, border-color .2s, color .2s;
+  }
+  .btn:hover { border-color: rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .04); }
+  .btn.main { background: var(--accent); border-color: var(--accent); color: #0b0c10; }
+  .btn.main:hover { filter: brightness(1.1); background: var(--accent); }
+  .btn svg { width: 16px; height: 16px; flex: none; }
+
+  footer { padding: 72px 0 56px; color: var(--text-3); font-size: 14px; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 56px; }
+  footer a { color: var(--text-2); border-bottom: 1px solid var(--line); }
+  footer a:hover { color: var(--text); }
+
+  /* Entrance */
+  .card { opacity: 0; translate: 0 14px; animation: rise .6s ease forwards; }
+  @keyframes rise { to { opacity: 1; translate: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { .card { animation: none; opacity: 1; translate: none; } * { transition: none !important; } }
+
+  @media (max-width: 560px) {
+    .wrap { padding: 0 18px; }
+    header { padding: 64px 0 36px; }
+    .grid { grid-template-columns: 1fr; }
+    .lede { font-size: 17px; }
+    .sec-head { flex-wrap: wrap; row-gap: 4px; }
+    .sec-head h2 { font-size: 26px; }
+    .sec-head p { flex-basis: 100%; padding-left: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <span class="mark"><i></i>github.com/TheoGal</span>
+    <h1>TheoGal<span>.</span></h1>
+    <p class="lede">Things I build for <b>my TV</b>, <b>my music</b> and <b>my everyday</b>: apps for LG webOS TVs, plugins and browser tools for making and measuring sound, and a few small utilities. All free and open source.</p>
+    <div class="stats">
+      <div>3<small>TV apps</small></div>
+      <div>5<small>Music tools</small></div>
+      <div>2<small>Utilities</small></div>
+    </div>
+  </header>
+
+  <nav class="filter">
+    <div class="chips" role="tablist">
+      <button class="chip on" data-f="all">All</button>
+      <button class="chip" data-f="tv">TV apps</button>
+      <button class="chip" data-f="music">Music</button>
+      <button class="chip" data-f="tools">Utilities</button>
+    </div>
+  </nav>
+
+  <!-- TV -->
+  <section class="tv" data-s="tv">
+    <div class="sec-head"><h2>On the TV</h2><p>LG webOS, no root needed</p></div>
+    <div class="grid">
+
+      <article class="card">
+        <div class="shot"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/teledrome/main/docs/home.png" alt="Teledrome home screen"></div>
+        <div class="body">
+          <div class="title"><div class="icon"><img src="https://raw.githubusercontent.com/TheoGal/teledrome/main/docs/icon.png" alt=""></div><h3>Teledrome</h3></div>
+          <div class="tags"><span>LG webOS</span><span>Navidrome</span></div>
+          <p class="desc">A <em>Navidrome</em> client made for the TV and its remote. Browse, sort and filter your library the Feishin way, with synced lyrics, artist pages and internet radio, all with the D-pad or the pointer.</p>
+          <div class="links">
+            <a class="btn main" href="https://github.com/TheoGal/teledrome/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Download</a>
+            <a class="btn" href="https://github.com/TheoGal/teledrome">Source</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="shot"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/lg-homehelper/main/docs/settings-app-buttons.png" alt="Home Helper settings"></div>
+        <div class="body">
+          <div class="title"><div class="icon"><img src="https://raw.githubusercontent.com/TheoGal/lg-homehelper/main/docs/icon.png" alt=""></div><h3>Home Helper</h3></div>
+          <div class="tags"><span>LG webOS</span><span>Launchers</span></div>
+          <p class="desc">Makes the Magic Remote's <em>Home</em> and app buttons open an app of your choice, so a custom launcher can become your real home screen.</p>
+          <div class="links">
+            <a class="btn main" href="https://github.com/TheoGal/lg-homehelper/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Download</a>
+            <a class="btn" href="https://github.com/TheoGal/lg-homehelper">Source</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="shot contain"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/lg-shortcuts/main/docs/tiles.png" alt="LG Shortcuts tiles"></div>
+        <div class="body">
+          <div class="title"><div class="icon"><img src="https://raw.githubusercontent.com/TheoGal/lg-shortcuts/main/apps/lgquicksettings/largeIcon.png" alt=""></div><h3>LG Shortcuts</h3></div>
+          <div class="tags"><span>LG webOS</span><span>Launchers</span></div>
+          <p class="desc">Seven small tiles that open LG's own screens from any launcher: <em>Settings, Quick Settings, Notifications, Live TV, Account, Search</em> and <em>TV Guide</em>. Install any of them.</p>
+          <div class="links">
+            <a class="btn main" href="https://github.com/TheoGal/lg-shortcuts/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Download</a>
+            <a class="btn" href="https://github.com/TheoGal/lg-shortcuts">Source</a>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- Music -->
+  <section class="music" data-s="music">
+    <div class="sec-head"><h2>For music making</h2><p>Plugins and browser tools</p></div>
+    <div class="grid">
+
+      <article class="card">
+        <div class="shot"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/vima-vst/main/docs/images/vima-screenshot.png" alt="Vima step sequencer"></div>
+        <div class="body">
+          <div class="title"><div class="icon"><img src="https://raw.githubusercontent.com/TheoGal/vima-vst/main/docs/images/vima-icon-dark.png" alt=""></div><h3>Vima</h3></div>
+          <div class="tags"><span>VST3 / AU</span><span>Windows</span><span>macOS</span></div>
+          <p class="desc">An 8-track melodic MIDI <em>step sequencer</em> plugin with guided randomization. Notes and CC per step, 64 patterns, chaining, and undo always one click away.</p>
+          <div class="links">
+            <a class="btn main" href="https://github.com/TheoGal/vima-vst/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Download</a>
+            <a class="btn" href="https://github.com/TheoGal/vima-vst">Manual &amp; source</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="shot"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/spektre-vst/main/docs/screenshot.png" alt="Spektre VST"></div>
+        <div class="body">
+          <div class="title"><div class="icon"><img src="https://raw.githubusercontent.com/TheoGal/spektre-vst/main/docs/icon-192.png" alt=""></div><h3>Spektre VST</h3></div>
+          <div class="tags"><span>VST3 / AU</span><span>Windows</span><span>macOS</span></div>
+          <p class="desc">The Spektre <em>spectrum analyzer</em> as a plugin: calibrated dBFS, octave bars, peak readout with note names, and a scrolling spectrogram.</p>
+          <div class="links">
+            <a class="btn main" href="https://github.com/TheoGal/spektre-vst/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Download</a>
+            <a class="btn" href="https://github.com/TheoGal/spektre-vst">Source</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="shot"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/spektre/main/desktop-screenshot.png" alt="Spektre in the browser"></div>
+        <div class="body">
+          <div class="title"><div class="icon"><img src="https://raw.githubusercontent.com/TheoGal/spektre/main/icons/icon-192.png" alt=""></div><h3>Spektre</h3></div>
+          <div class="tags"><span>Browser</span><span>Desktop</span><span>Mobile</span></div>
+          <p class="desc">A real-time <em>spectrum analyzer</em> in the browser. Analyze a mic, a browser tab, system audio or a local file, on desktop or phone.</p>
+          <div class="links">
+            <a class="btn main" href="https://theogal.github.io/spektre/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>Open</a>
+            <a class="btn" href="https://github.com/TheoGal/spektre">Source</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="shot"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/tonos/main/desktop-screenshot.png" alt="Tonos tone generator"></div>
+        <div class="body">
+          <div class="title"><div class="icon"><img src="https://raw.githubusercontent.com/TheoGal/tonos/main/icons/icon-192.png" alt=""></div><h3>Tonos</h3></div>
+          <div class="tags"><span>Browser</span><span>Desktop</span><span>Mobile</span></div>
+          <p class="desc">A <em>tone generator</em> with a live oscilloscope. Band-limited waveforms, a note picker, exact dBFS levels and left / right / both output.</p>
+          <div class="links">
+            <a class="btn main" href="https://theogal.github.io/tonos/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>Open</a>
+            <a class="btn" href="https://github.com/TheoGal/tonos">Source</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="shot"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/lumidi/main/desktop-screenshot.png" alt="Lumidi"></div>
+        <div class="body">
+          <div class="title"><div class="icon"><img src="https://raw.githubusercontent.com/TheoGal/lumidi/main/icons/android-chrome-192x192.png" alt=""></div><h3>Lumidi</h3></div>
+          <div class="tags"><span>Browser</span><span>MIDI</span></div>
+          <p class="desc">Turns an <em>image into MIDI</em>: picks a key from its colours and writes a melody, chords or an arpeggio from its light. Preview it, then download the MIDI file.</p>
+          <div class="links">
+            <a class="btn main" href="https://theogal.github.io/lumidi/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>Open</a>
+            <a class="btn" href="https://github.com/TheoGal/lumidi">Source</a>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- Tools -->
+  <section class="tools" data-s="tools">
+    <div class="sec-head"><h2>Utilities</h2><p>Small tools for everyday jobs</p></div>
+    <div class="grid">
+
+      <article class="card">
+        <div class="shot"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/lexi/main/assets/screenshot-en.png" alt="Lexi"></div>
+        <div class="body">
+          <div class="title"><div class="icon"><img src="https://raw.githubusercontent.com/TheoGal/lexi/main/assets/lexi.png" alt=""></div><h3>Lexi</h3></div>
+          <div class="tags"><span>Windows</span><span>Lyrics</span></div>
+          <p class="desc">Downloads <em>lyrics</em> for a whole music folder from 13 sources, including stixoi.info for Greek music. Saves .lrc, word-timed .elrc or .txt next to each track.</p>
+          <div class="links">
+            <a class="btn main" href="https://github.com/TheoGal/lexi/releases/latest/download/Lexi.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Lexi.exe</a>
+            <a class="btn" href="https://github.com/TheoGal/lexi">Source</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="shot pair"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/scan-inbox/main/desktop-screenshot.png" alt="scan-inbox on desktop"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/scan-inbox/main/phone-screenshot.png" alt="scan-inbox on a phone"></div>
+        <div class="body">
+          <div class="title"><div class="icon"><img src="https://raw.githubusercontent.com/TheoGal/scan-inbox/main/logo.png" alt=""></div><h3>scan-inbox</h3></div>
+          <div class="tags"><span>Self-hosted</span><span>Docker</span></div>
+          <p class="desc">Scan a <em>QR code or barcode</em> on your phone and read it on any other screen a few seconds later. No app to install, just a page in the browser.</p>
+          <div class="links">
+            <a class="btn main" href="https://github.com/TheoGal/scan-inbox#readme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="m15 5 7 7-7 7"/></svg>Set it up</a>
+            <a class="btn" href="https://github.com/TheoGal/scan-inbox">Source</a>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <footer>
+    <span>Made by TheoGal. Most of these are vibe-coded with Claude and tested by me.</span>
+    <a href="https://github.com/TheoGal">github.com/TheoGal</a>
+  </footer>
+</div>
+
+<script>
+  // Stagger the cards' entrance
+  document.querySelectorAll('.card').forEach(function (c, i) { c.style.animationDelay = (i % 6) * 70 + 'ms'; });
+  // Filter chips
+  var chips = document.querySelectorAll('.chip');
+  chips.forEach(function (b) {
+    b.addEventListener('click', function () {
+      chips.forEach(function (x) { x.classList.toggle('on', x === b); });
+      var f = b.dataset.f;
+      document.querySelectorAll('section[data-s]').forEach(function (s) { s.classList.toggle('hide', f !== 'all' && s.dataset.s !== f); });
+    });
+  });
+</script>
+</body>
+</html>
