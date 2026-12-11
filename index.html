@@ -150,6 +150,8 @@
   .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
   .shot.contain { display: grid; place-items: center; padding: 28px; background: radial-gradient(circle at 50% 40%, var(--stage-a), var(--stage-b)); }
   .shot.contain img { height: auto; object-fit: contain; }
+  .shot.fit { background: radial-gradient(circle at 50% 40%, #2a2f3c, #121419); }
+  .shot.fit img { position: absolute; inset: 16px; width: calc(100% - 32px); height: calc(100% - 32px); object-fit: contain; object-position: center; }
   .shot.pair { display: grid; grid-template-columns: 1fr 34%; gap: 10px; padding: 14px; align-items: center; background: radial-gradient(circle at 30% 30%, var(--stage-a), var(--stage-b)); }
   .shot.pair img { border-radius: 8px; height: auto; }
   .shot.pair img:last-child { border-radius: 10px; }
@@ -163,6 +165,7 @@
     display: grid; place-items: center; position: relative; z-index: 1;
   }
   .icon img { width: 100%; height: 100%; object-fit: cover; }
+  .icon svg { width: 34px; height: 34px; color: var(--accent); }
   .title h3 { font: 700 22px/1.2 "Space Grotesk", sans-serif; letter-spacing: -.01em; margin-top: 44px; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 12px; }
   .tags span {
@@ -296,6 +299,18 @@
           <div class="links">
             <a class="btn main" href="https://theogal.github.io/lumidi/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>Open</a>
             <a class="btn" href="https://github.com/TheoGal/lumidi" target="_blank" rel="noopener">Source</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="shot fit"><img loading="lazy" src="images/advanced-keys.webp" alt="Advanced Keys Lemur template"></div>
+        <div class="body">
+          <div class="title"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M12 4v16M16 4v16"/><path d="M6.5 4h3v9h-3zM14.5 4h3v9h-3z" fill="currentColor"/></svg></div><h3>Advanced Keys</h3></div>
+          <div class="tags"><span>Lemur</span><span>MIDI</span></div>
+          <p class="desc">Two rows of <em>piano keys</em> with velocity and aftertouch set by where your finger lands on the key. Sliding sideways can send MIDI too. PDF manual included.</p>
+          <div class="links">
+            <a class="btn main" href="https://community.midikinetics.com/userlibrary/8e01b82e-d468-4d5c-84bc-c046924f4ddf" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Get it</a>
           </div>
         </div>
       </article>
