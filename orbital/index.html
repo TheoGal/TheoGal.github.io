@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Orbital</title>
+<link rel="icon" href="https://raw.githubusercontent.com/TheoGal/teledrome/main/docs/icon.png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #000;
+    overflow: hidden;
+    width: 100vw; height: 100vh;
+    font-family: 'Share Tech Mono', monospace;
+    touch-action: none;
+  }
+  canvas { display: block; position: absolute; top: 0; left: 0; }
+
+  #ui {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+    z-index: 10;
+  }
+  .ui-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+  .btn {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: rgba(255,255,255,0.85);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 7px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: background 0.15s, border-color 0.15s, opacity 0.2s;
+    user-select: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    width: 72px;
+    text-align: center;
+  }
+  .btn:hover  { background: rgba(255,255,255,0.13); border-color: rgba(255,255,255,0.35); }
+  .btn.active { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.55); color:#fff; }
+  .btn:disabled { opacity: 0.28; cursor: not-allowed; pointer-events: none; }
+
+  .mini-menu {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(10,10,10,0.93);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 8px;
+    padding: 14px;
+    backdrop-filter: blur(16px);
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 20;
+    width: 320px;
+    max-width: calc(100vw - 24px);
+  }
+  .mini-menu.open { display: flex; }
+  .menu-label { font-size: 9px; letter-spacing: 0.18em; color: rgba(255,255,255,0.35); text-transform: uppercase; }
+  .color-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 7px; }
+  .color-swatch {
+    width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent; transition: transform 0.12s, border-color 0.12s;
+  }
+  .color-swatch:hover    { transform: scale(1.15); }
+  .color-swatch.selected { border-color: #fff; transform: scale(1.1); }
+  .slider-wrap { display: flex; align-items: center; gap: 10px; }
+  .slider-label-sm { font-size: 9px; color: rgba(255,255,255,0.4); letter-spacing: 0.1em; }
+  input[type=range] {
+    -webkit-appearance: none; width: 100%; height: 3px;
+    background: rgba(255,255,255,0.15); border-radius: 2px; outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px;
+    border-radius: 50%; background: #fff; cursor: pointer;
+  }
+  #speedVal, #speedValB { font-size: 10px; color: rgba(255,255,255,0.6); min-width: 30px; text-align: right; }
+  .slider-mid-label {
+    margin-top: -6px;
+    text-align: center;
+    font-size: 9px;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 0.1em;
+    pointer-events: none;
+  }
+  #ui.ui-hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .speed-buttons {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .speed-buttons-left,
+  .speed-buttons-right {
+    display: flex;
+    gap: 6px;
+  }
+
+  /* ── Welcome Screen ── */
+  #welcome {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    cursor: pointer;
+    transition: opacity 0.8s ease;
+  }
+  #welcome.fade-out {
+    opacity: 0;
+    pointer-events: none;
+  }
+  #welcome img {
+    width: min(35vw, 35vh);
+    height: min(35vw, 35vh);
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+  }
+  #welcome-text {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #welcome h1 {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(2rem, 8vw, 4rem);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: #fff;
+    font-weight: 400;
+  }
+  #welcome p {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(0.6rem, 2.5vw, 0.85rem);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+  }
+
+</style>
+</head>
+<body>
+
+<canvas id="trailCanvas"></canvas>
+<canvas id="animCanvas"></canvas>
+
+<div id="ui">
+  <div class="ui-row">
+    <div style="position:relative">
+      <div class="mini-menu" id="colorMenu">
+        <div class="menu-label">Ball &amp; Trail Color</div>
+        <div class="color-grid" id="colorGrid"></div>
+      </div>
+      <button class="btn" id="colorBtn">Color</button>
+    </div>
+    <div style="position:relative">
+      <div class="mini-menu" id="speedMenu">
+        <div class="menu-label">Speed Multiplier</div>
+        <div class="slider-wrap">
+          <span class="slider-label-sm">/2</span>
+          <input type="range" id="speedSlider" min="-1" max="1" step="0.01" value="0">
+          <span class="slider-label-sm">x2</span>
+        </div>
+        <div class="slider-mid-label">1×</div>
+        <div style="text-align:center"><span id="speedVal">1.00×</span></div>
+        <div class="speed-buttons">
+          <div class="speed-buttons-left">
+            <button class="btn" id="halfABtn">/2</button>
+            <button class="btn" id="doubleABtn">x2</button>
+          </div>
+          <div class="speed-buttons-right"></div>
+        </div>
+      </div>
+      <button class="btn" id="speedBtn" disabled>Speed A</button>
+    </div>
+    <div style="position:relative">
+      <div class="mini-menu" id="speedMenuB">
+        <div class="menu-label">Arm 2 Relative Speed</div>
+        <div class="slider-wrap">
+          <span class="slider-label-sm">/2</span>
+          <input type="range" id="speedSliderB" min="-1" max="1" step="0.01" value="0">
+          <span class="slider-label-sm">x2</span>
+        </div>
+        <div class="slider-mid-label">1×</div>
+        <div style="text-align:center"><span id="speedValB">1.00×</span></div>
+        <div class="speed-buttons">
+          <div class="speed-buttons-left">
+            <button class="btn" id="halfBBtn">/2</button>
+            <button class="btn" id="doubleBBtn">x2</button>
+          </div>
+          <div class="speed-buttons-right">
+            <button class="btn" id="reverseBBtn">⇄ Dir</button>
+          </div>
+        </div>
+      </div>
+      <button class="btn" id="speedBtnB" disabled>Speed B</button>
+    </div>
+    <button class="btn active" id="fadeBtn">Fade</button>
+  </div>
+  <div class="ui-row">
+    <button class="btn" id="pauseBtn">Pause</button>
+    <button class="btn" id="hideBtn">Hide</button>
+    <button class="btn" id="clearTrailBtn">Clear</button>
+    <button class="btn" id="clearBtn">Reset</button>
+  </div>
+</div>
+
+<script>
+// ── Canvases ──────────────────────────────────────────────────────────
+const trailC = document.getElementById('trailCanvas');
+const animC  = document.getElementById('animCanvas');
+const tCtx   = trailC.getContext('2d');
+const aCtx   = animC.getContext('2d');
+
+function resize() {
+  trailC.width = animC.width = window.innerWidth;
+  trailC.height = animC.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ── Config ────────────────────────────────────────────────────────────
+const BALL_HIT_RADIUS = 32;
+const ARM_2 = [90, 90];
+
+// ── State ─────────────────────────────────────────────────────────────
+let color   = '#ffffff';
+let arms    = ARM_2;
+
+const pivot = () => ({ x: window.innerWidth / 2, y: window.innerHeight * 0.38 });
+
+let theta1 = Math.PI / 2;
+let theta2 = Math.PI / 2;
+let omega1 = 0, omega2 = 0;
+let omega2Rel = 0;
+
+let running     = false;
+let paused      = false;
+let hidden      = false;
+let fadeEnabled = true;
+let speedMult   = 1.0;
+let speedMultB  = 1.0;
+
+let dragging    = false;
+let dragSamples = [];
+
+let prevTrailX  = null;
+let prevTrailY  = null;
+let trailActive = false;
+let trailFallbackTime = Infinity;
+
+let fadeAccumulatedMs = 0;
+let uiHideTimer = null;
+
+function showUiAndScheduleHide() {
+  const ui = document.getElementById('ui');
+  ui.classList.remove('ui-hidden');
+
+  if (uiHideTimer) clearTimeout(uiHideTimer);
+  uiHideTimer = null;
+
+  if (hidden) {
+    uiHideTimer = setTimeout(() => {
+      closeMenus();
+      ui.classList.add('ui-hidden');
+    }, 30000);
+  }
+}
+
+function cancelUiAutoHide() {
+  if (uiHideTimer) clearTimeout(uiHideTimer);
+  uiHideTimer = null;
+  document.getElementById('ui').classList.remove('ui-hidden');
+}
+
+function decayTrailPixels(step = 1) {
+  const img = tCtx.getImageData(0, 0, trailC.width, trailC.height);
+  const d = img.data;
+
+  // Integer fade: guarantees pixels eventually reach 0 instead of getting stuck.
+  // The timing is controlled in tick(), so this is independent of screen refresh rate.
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] > 0) {
+      d[i]     = Math.max(0, d[i]     - step);
+      d[i + 1] = Math.max(0, d[i + 1] - step);
+      d[i + 2] = Math.max(0, d[i + 2] - step);
+      d[i + 3] = Math.max(0, d[i + 3] - step);
+    }
+  }
+
+  tCtx.putImageData(img, 0, 0);
+}
+
+// ── Geometry ──────────────────────────────────────────────────────────
+function getPositions() {
+  const p   = pivot();
+  const j1x = p.x + arms[0] * Math.cos(theta1);
+  const j1y = p.y + arms[0] * Math.sin(theta1);
+  const bx  = j1x + arms[1] * Math.cos(theta2);
+  const by  = j1y + arms[1] * Math.sin(theta2);
+  return { px: p.x, py: p.y, j1x, j1y, bx, by };
+}
+
+function angleDiff(a, b) {
+  return Math.abs(((a - b + Math.PI) % (2 * Math.PI)) - Math.PI);
+}
+
+function solveIK(tx, ty) {
+  const p = pivot();
+  const L1 = arms[0], L2 = arms[1];
+  const dx = tx - p.x, dy = ty - p.y;
+  const dist = Math.hypot(dx, dy);
+  const clamped = Math.max(Math.abs(L1-L2)+1, Math.min(dist, L1+L2-1));
+  const sc = clamped / (dist || 1);
+  const cx = p.x + dx * sc, cy = p.y + dy * sc;
+  const ddx = cx - p.x, ddy = cy - p.y;
+  const d = Math.hypot(ddx, ddy);
+  const cosA = (L1*L1 + d*d - L2*L2) / (2*L1*d);
+  const A = Math.acos(Math.max(-1, Math.min(1, cosA)));
+  const base = Math.atan2(ddy, ddx);
+  const t1a = base + A, t1b = base - A;
+  theta1 = (angleDiff(t1a, theta1) < angleDiff(t1b, theta1)) ? t1a : t1b;
+  const j1x = p.x + L1 * Math.cos(theta1);
+  const j1y = p.y + L1 * Math.sin(theta1);
+  theta2 = Math.atan2(cy - j1y, cx - j1x);
+}
+
+// ── Draw ──────────────────────────────────────────────────────────────
+function drawPendulum() {
+  aCtx.clearRect(0, 0, animC.width, animC.height);
+  if (hidden) return;
+
+  const { px, py, j1x, j1y, bx, by } = getPositions();
+
+  aCtx.strokeStyle = 'rgba(255,255,255,0.88)';
+  aCtx.lineWidth = 2;
+  aCtx.lineCap = 'round';
+  aCtx.beginPath(); aCtx.moveTo(px, py); aCtx.lineTo(j1x, j1y); aCtx.stroke();
+  aCtx.beginPath(); aCtx.moveTo(j1x, j1y); aCtx.lineTo(bx, by); aCtx.stroke();
+
+  aCtx.fillStyle = '#fff';
+  aCtx.beginPath(); aCtx.arc(px, py, 5, 0, Math.PI*2); aCtx.fill();
+
+  aCtx.fillStyle = '#bbb';
+  aCtx.beginPath(); aCtx.arc(j1x, j1y, 4, 0, Math.PI*2); aCtx.fill();
+
+  const r = dragging ? 20 : 14;
+  const glow = aCtx.createRadialGradient(bx, by, 0, bx, by, r*2);
+  glow.addColorStop(0,   color);
+  glow.addColorStop(0.5, color + 'aa');
+  glow.addColorStop(1,   'transparent');
+  aCtx.fillStyle = glow;
+  aCtx.beginPath(); aCtx.arc(bx, by, r*2, 0, Math.PI*2); aCtx.fill();
+  aCtx.fillStyle = color;
+  aCtx.beginPath(); aCtx.arc(bx, by, r*0.55, 0, Math.PI*2); aCtx.fill();
+  aCtx.fillStyle = 'rgba(255,255,255,0.8)';
+  aCtx.beginPath(); aCtx.arc(bx, by, r*0.22, 0, Math.PI*2); aCtx.fill();
+}
+
+// ── Trail ─────────────────────────────────────────────────────────────
+function addTrailPoint() {
+  const { bx, by, px, py } = getPositions();
+  if (!trailActive) {
+    if (performance.now() >= trailFallbackTime) trailActive = true;
+    else if (Math.hypot(bx - px, by - py) > 2) { prevTrailX = bx; prevTrailY = by; return; }
+    trailActive = true; prevTrailX = bx; prevTrailY = by; return;
+  }
+  if (prevTrailX !== null) {
+    tCtx.strokeStyle = color;
+    tCtx.lineWidth   = 1.5;
+    tCtx.lineJoin    = 'round';
+    tCtx.lineCap     = 'round';
+    tCtx.globalAlpha = 0.9;
+    tCtx.beginPath();
+    tCtx.moveTo(prevTrailX, prevTrailY);
+    tCtx.lineTo(bx, by);
+    tCtx.stroke();
+    tCtx.globalAlpha = 1;
+  }
+  prevTrailX = bx; prevTrailY = by;
+}
+
+// ── Animation ─────────────────────────────────────────────────────────
+let lastTime = null;
+
+function tick(ts) {
+  requestAnimationFrame(tick);
+  if (!running || paused) { drawPendulum(); return; }
+  const dt    = lastTime ? Math.min((ts - lastTime) / 1000, 0.05) : 0.016;
+  lastTime    = ts;
+
+  if (fadeEnabled) {
+    // Time-based fade, independent of display refresh rate.
+    // A fully bright pixel has alpha 255. With 275ms per -1 step:
+    // 255 * 275ms ≈ 70 seconds to disappear completely.
+    fadeAccumulatedMs += dt * 1000;
+    const FADE_INTERVAL_MS = 275;
+
+    while (fadeAccumulatedMs >= FADE_INTERVAL_MS) {
+      fadeAccumulatedMs -= FADE_INTERVAL_MS;
+      decayTrailPixels(1);
+    }
+  }
+
+  const steps = 8;
+  const subDt = dt / steps;
+  for (let i = 0; i < steps; i++) {
+    theta1 += omega1 * speedMult * subDt;
+    theta2 += (omega1 + omega2Rel * speedMultB) * speedMult * subDt;
+    addTrailPoint();
+  }
+  drawPendulum();
+}
+requestAnimationFrame(tick);
+
+// ── Input ─────────────────────────────────────────────────────────────
+function getXY(e) {
+  if (e.touches && e.touches.length)               return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  if (e.changedTouches && e.changedTouches.length) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+  return { x: e.clientX, y: e.clientY };
+}
+
+function isOnBall(x, y) {
+  const { bx, by } = getPositions();
+  return Math.hypot(x - bx, y - by) < BALL_HIT_RADIUS;
+}
+
+function onDown(e) {
+  closeMenus();
+  const { x, y } = getXY(e);
+  if (!isOnBall(x, y)) return;
+  e.preventDefault();
+  dragging    = true;
+  paused      = true;
+  dragSamples = [{ x, y, t: performance.now() }];
+}
+
+function onMove(e) {
+  if (!dragging) return;
+  e.preventDefault();
+  const { x, y } = getXY(e);
+  const now = performance.now();
+  dragSamples.push({ x, y, t: now });
+  dragSamples = dragSamples.filter(s => now - s.t < 80);
+  solveIK(x, y);
+  drawPendulum();
+}
+
+function onUp(e) {
+  if (!dragging) return;
+  dragging = false;
+
+  const { x, y } = getXY(e);
+  const now = performance.now();
+  dragSamples.push({ x, y, t: now });
+
+  let vx = 0, vy = 0;
+  if (dragSamples.length >= 2) {
+    const oldest = dragSamples[0];
+    const newest = dragSamples[dragSamples.length - 1];
+    const dt = (newest.t - oldest.t) / 1000;
+    if (dt > 0.001) {
+      vx = (newest.x - oldest.x) / dt;
+      vy = (newest.y - oldest.y) / dt;
+    }
+  }
+
+  const speed = Math.hypot(vx, vy);
+  if (speed < 8) return; // ignore accidental clicks
+
+  const rawOmega = Math.max(0.3, Math.min(speed / 120, 40));
+
+  const { j1x, j1y, px, py, bx, by } = getPositions();
+  const arm1Angle = Math.atan2(j1y - py, j1x - px);
+  const arm2Angle = Math.atan2(by - j1y, bx - j1x);
+
+  // Fold angle between arm1 and arm2 (0 = collinear/extended, PI = fully folded)
+  let foldAngle = arm2Angle - arm1Angle;
+  while (foldAngle >  Math.PI) foldAngle -= 2 * Math.PI;
+  while (foldAngle < -Math.PI) foldAngle += 2 * Math.PI;
+  const fold = Math.abs(foldAngle); // 0 to PI
+
+  // omega2 interpolates linearly based on fold angle:
+  // fold = 0  (fully extended, arms collinear) → omega2 = 0   (circle)
+  // fold = PI (fully folded)                   → omega2 = ±omega1 (1:1 opposite or same)
+  // Direction: if folding outward (drag away) → opposite to omega1
+  //            if folding inward  (drag in)   → same as omega1
+  const foldRatio = fold / Math.PI; // 0 to 1
+
+  const cross1 = Math.cos(arm1Angle)*vy - Math.sin(arm1Angle)*vx;
+  const cross2 = Math.cos(arm2Angle)*vy - Math.sin(arm2Angle)*vx;
+
+  omega1 = (cross1 >= 0 ? 1 : -1) * rawOmega;
+  // arm2 direction from cross product of arm2 vs drag - naturally gives opposite/same based on throw
+  omega2 = (cross2 >= 0 ? 1 : -1) * rawOmega * foldRatio;
+  omega2Rel = omega2 - omega1;
+
+  running     = true;
+  paused      = false;
+  lastTime    = null;
+  prevTrailX  = null;
+  prevTrailY  = null;
+  trailActive = false;
+
+  // drawing starts when ball meets pivot or specified time in ms passes
+  trailFallbackTime = performance.now() + 2000;
+
+  document.getElementById('speedBtn').disabled = false;
+  document.getElementById('speedBtnB').disabled = false;
+}
+
+function noteScreenActivity() {
+  if (hidden) showUiAndScheduleHide();
+}
+
+window.addEventListener('pointerdown', noteScreenActivity, { passive: true });
+window.addEventListener('touchstart', noteScreenActivity, { passive: true });
+window.addEventListener('mousemove', noteScreenActivity, { passive: true });
+
+animC.addEventListener('mousedown',  onDown, { passive: false });
+animC.addEventListener('mousemove',  onMove, { passive: false });
+window.addEventListener('mouseup',   onUp);
+animC.addEventListener('touchstart', onDown, { passive: false });
+animC.addEventListener('touchmove',  onMove, { passive: false });
+window.addEventListener('touchend',  onUp);
+
+// ── Buttons ───────────────────────────────────────────────────────────
+function commitSpeedA() {
+  if (speedMult !== 1) {
+    omega1 *= speedMult;
+    omega2Rel *= speedMult;
+    omega2 = omega1 + omega2Rel;
+    speedMult = 1;
+    document.getElementById('speedSlider').value = 0;
+    document.getElementById('speedVal').textContent = '1.00×';
+  }
+}
+
+function commitSpeedB() {
+  if (speedMultB !== 1) {
+    omega2Rel *= speedMultB;
+    omega2 = omega1 + omega2Rel;
+    speedMultB = 1;
+    document.getElementById('speedSliderB').value = 0;
+    document.getElementById('speedValB').textContent = '1.00×';
+  }
+}
+
+function closeMenus() {
+  commitSpeedA();
+  commitSpeedB();
+
+  document.getElementById('colorMenu').classList.remove('open');
+  document.getElementById('speedMenu').classList.remove('open');
+  document.getElementById('speedMenuB').classList.remove('open');
+  document.getElementById('colorBtn').classList.remove('active');
+  document.getElementById('speedBtn').classList.remove('active');
+  document.getElementById('speedBtnB').classList.remove('active');
+}
+
+function resetAll() {
+  running = false; paused = false;
+  omega1 = 0; omega2 = 0; omega2Rel = 0;
+  theta1 = Math.PI/2; theta2 = Math.PI/2;
+  speedMult   = 1;
+  prevTrailX  = null; prevTrailY = null;
+  trailActive = false; trailFallbackTime = Infinity;
+  tCtx.clearRect(0, 0, trailC.width, trailC.height);
+  document.getElementById('speedBtn').disabled = true;
+  document.getElementById('speedBtnB').disabled = true;
+  document.getElementById('speedSlider').value = 0;
+  document.getElementById('speedVal').textContent = '1.00×';
+  document.getElementById('speedValB').textContent = '1.00×';
+  document.getElementById('pauseBtn').textContent = 'Pause';
+  document.getElementById('pauseBtn').classList.remove('active');
+  hidden = false; updateHideBtn();
+  fadeAccumulatedMs = 0;
+  drawPendulum();
+}
+
+document.getElementById('clearBtn').addEventListener('click', resetAll);
+
+document.getElementById('clearTrailBtn').addEventListener('click', () => {
+  tCtx.clearRect(0, 0, trailC.width, trailC.height);
+  prevTrailX = null;
+  prevTrailY = null;
+  trailActive = false;
+  fadeAccumulatedMs = 0;
+});
+
+document.getElementById('fadeBtn').addEventListener('click', () => {
+  fadeEnabled = !fadeEnabled;
+  document.getElementById('fadeBtn').classList.toggle('active', fadeEnabled);
+});
+
+document.getElementById('pauseBtn').addEventListener('click', () => {
+  if (!running) return;
+  paused = !paused;
+  lastTime = null;
+  document.getElementById('pauseBtn').textContent = paused ? 'Resume' : 'Pause';
+  document.getElementById('pauseBtn').classList.toggle('active', paused);
+});
+
+function updateHideBtn() {
+  document.getElementById('hideBtn').textContent = hidden ? 'Show' : 'Hide';
+  document.getElementById('hideBtn').classList.toggle('active', hidden);
+
+  if (hidden) showUiAndScheduleHide();
+  else cancelUiAutoHide();
+}
+document.getElementById('hideBtn').addEventListener('click', () => {
+  hidden = !hidden;
+  updateHideBtn();
+  if (!hidden) drawPendulum();
+  else aCtx.clearRect(0, 0, animC.width, animC.height);
+});
+
+document.getElementById('colorBtn').addEventListener('click', e => {
+  e.stopPropagation();
+
+  if (document.getElementById('speedMenu').classList.contains('open')) commitSpeedA();
+  if (document.getElementById('speedMenuB').classList.contains('open')) commitSpeedB();
+
+  const cm = document.getElementById('colorMenu');
+  document.getElementById('speedMenu').classList.remove('open');
+  document.getElementById('speedMenuB').classList.remove('open');
+  document.getElementById('speedBtn').classList.remove('active');
+  document.getElementById('speedBtnB').classList.remove('active');
+  cm.classList.toggle('open');
+  document.getElementById('colorBtn').classList.toggle('active', cm.classList.contains('open'));
+});
+
+document.getElementById('speedBtn').addEventListener('click', e => {
+  e.stopPropagation();
+
+  const sm = document.getElementById('speedMenu');
+  const wasOpen = sm.classList.contains('open');
+
+  if (document.getElementById('speedMenuB').classList.contains('open')) commitSpeedB();
+
+  document.getElementById('speedMenuB').classList.remove('open');
+  document.getElementById('speedBtnB').classList.remove('active');
+  document.getElementById('colorMenu').classList.remove('open');
+  document.getElementById('colorBtn').classList.remove('active');
+
+  if (wasOpen) {
+    commitSpeedA();
+    sm.classList.remove('open');
+    document.getElementById('speedBtn').classList.remove('active');
+  } else {
+    sm.classList.add('open');
+    document.getElementById('speedBtn').classList.add('active');
+  }
+});
+
+document.getElementById('speedBtnB').addEventListener('click', e => {
+  e.stopPropagation();
+
+  const sm = document.getElementById('speedMenuB');
+  const wasOpen = sm.classList.contains('open');
+
+  if (document.getElementById('speedMenu').classList.contains('open')) commitSpeedA();
+
+  document.getElementById('speedMenu').classList.remove('open');
+  document.getElementById('speedBtn').classList.remove('active');
+  document.getElementById('colorMenu').classList.remove('open');
+  document.getElementById('colorBtn').classList.remove('active');
+
+  if (wasOpen) {
+    commitSpeedB();
+    sm.classList.remove('open');
+    document.getElementById('speedBtnB').classList.remove('active');
+  } else {
+    sm.classList.add('open');
+    document.getElementById('speedBtnB').classList.add('active');
+  }
+});
+
+
+document.getElementById('halfABtn').addEventListener('click', e => {
+  e.stopPropagation();
+  commitSpeedA();
+  omega1 *= 0.5;
+  omega2Rel *= 0.5;
+  omega2 = omega1 + omega2Rel;
+  speedMult = 1;
+  document.getElementById('speedSlider').value = 0;
+  document.getElementById('speedVal').textContent = '1.00×';
+});
+
+document.getElementById('doubleABtn').addEventListener('click', e => {
+  e.stopPropagation();
+  commitSpeedA();
+  omega1 *= 2;
+  omega2Rel *= 2;
+  omega2 = omega1 + omega2Rel;
+  speedMult = 1;
+  document.getElementById('speedSlider').value = 0;
+  document.getElementById('speedVal').textContent = '1.00×';
+});
+
+document.getElementById('speedSliderB').addEventListener('input', function() {
+  const x = parseFloat(this.value); // -1..1
+  speedMultB = Math.pow(2, x);      // 0.5..2, centered at 1
+  document.getElementById('speedValB').textContent = speedMultB.toFixed(2) + '×';
+});
+
+
+
+document.getElementById('halfBBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  commitSpeedB();
+  omega2Rel *= 0.5;
+  omega2 = omega1 + omega2Rel;
+  speedMultB = 1;
+  document.getElementById('speedSliderB').value = 0;
+  document.getElementById('speedValB').textContent = '1.00×';
+});
+
+document.getElementById('doubleBBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  commitSpeedB();
+  omega2Rel *= 2;
+  omega2 = omega1 + omega2Rel;
+  speedMultB = 1;
+  document.getElementById('speedSliderB').value = 0;
+  document.getElementById('speedValB').textContent = '1.00×';
+});
+
+document.getElementById('reverseBBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  omega2Rel = -omega2Rel;
+  omega2 = omega1 + omega2Rel;
+});
+
+document.addEventListener('click', closeMenus);
+document.getElementById('colorMenu').addEventListener('click', e => e.stopPropagation());
+document.getElementById('speedMenu').addEventListener('click',  e => e.stopPropagation());
+document.getElementById('speedMenuB').addEventListener('click',  e => e.stopPropagation());
+
+document.getElementById('speedSlider').addEventListener('input', function() {
+  const x = parseFloat(this.value); // -1..1
+  speedMult = Math.pow(2, x);       // 0.5..2, centered at 1
+  document.getElementById('speedVal').textContent = speedMult.toFixed(2) + '×';
+});
+
+// ── Colors ────────────────────────────────────────────────────────────
+const COLORS = [
+  { name:'Red',    hex:'#ff3333' },
+  { name:'Orange', hex:'#ff8c00' },
+  { name:'Yellow', hex:'#ffe033' },
+  { name:'Green',  hex:'#33ff66' },
+  { name:'Blue',   hex:'#3388ff' },
+  { name:'Purple', hex:'#a033ff' },
+  { name:'Pink',   hex:'#ff44bb' },
+  { name:'White',  hex:'#ffffff' },
+  { name:'Grey',   hex:'#888888' },
+  { name:'Black',  hex:'#111111' },
+];
+const grid = document.getElementById('colorGrid');
+COLORS.forEach(c => {
+  const sw = document.createElement('div');
+  sw.className = 'color-swatch' + (c.hex === color ? ' selected' : '');
+  sw.style.background = c.hex;
+  sw.title = c.name;
+  sw.addEventListener('click', () => {
+    color = c.hex;
+    document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+    sw.classList.add('selected');
+  });
+  grid.appendChild(sw);
+});
+
+// ── Init ──────────────────────────────────────────────────────────────
+drawPendulum();
+</script>
+
+<div id="welcome">
+  <img src="orbital.png" alt="Orbital">
+  <div id="welcome-text">
+    <h1>Orbital</h1>
+    <p>Drag the ball. Watch. Adjust.</p>
+  </div>
+</div>
+<script>
+(function() {
+  const w = document.getElementById('welcome');
+  function dismiss() {
+    w.classList.add('fade-out');
+    setTimeout(() => w.remove(), 800);
+  }
+  setTimeout(dismiss, 5000);
+  w.addEventListener('click', dismiss);
+  w.addEventListener('touchstart', dismiss, { passive: true });
+})();
+</script>
+
+</body>
+</html>

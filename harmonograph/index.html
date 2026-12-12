@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Harmonograph</title>
+<link rel="icon" href="https://raw.githubusercontent.com/TheoGal/teledrome/main/docs/icon.png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #000;
+    overflow: hidden;
+    width: 100vw; height: 100vh;
+    font-family: 'Share Tech Mono', monospace;
+    touch-action: none;
+  }
+  canvas { display: block; position: absolute; top: 0; left: 0; }
+
+  /* ── Bottom UI ── */
+  #ui {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+    z-index: 10;
+  }
+  .ui-row { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }
+  .btn {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: rgba(255,255,255,0.85);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 7px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: background 0.15s, border-color 0.15s, opacity 0.2s;
+    user-select: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    text-align: center;
+  }
+  .btn:hover  { background: rgba(255,255,255,0.13); border-color: rgba(255,255,255,0.35); }
+  .btn.active { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.55); color: #fff; }
+
+  /* ── Color popover ── */
+  #colorMenu {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(10,10,10,0.95);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 8px;
+    padding: 14px;
+    backdrop-filter: blur(16px);
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 30;
+    width: 220px;
+    max-width: calc(100vw - 24px);
+  }
+  #colorMenu.open { display: flex; }
+
+  /* ── Settings panel - desktop: right strip ── */
+  #settingsPanel {
+    position: fixed;
+    top: 0; right: 0;
+    width: 300px;
+    height: 100vh;
+    background: rgba(8,8,8,0.96);
+    border-left: 1px solid rgba(255,255,255,0.10);
+    backdrop-filter: blur(20px);
+    display: flex;
+    flex-direction: column;
+    z-index: 30;
+    transform: translateX(100%);
+    transition: transform 0.28s cubic-bezier(0.4,0,0.2,1);
+    overflow: hidden;
+  }
+  #ui { transition: opacity 0.6s ease; }
+  #settingsPanel { transition: transform 0.28s cubic-bezier(0.4,0,0.2,1), opacity 0.6s ease; }
+  #settingsPanel.open { transform: translateX(0); }
+
+  /* ── Settings panel - mobile: full screen ── */
+  @media (hover: none) and (pointer: coarse) {
+    #settingsPanel { width: 100vw; border-left: none; }
+  }
+
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    flex-shrink: 0;
+  }
+  .panel-title {
+    font-size: 9px; letter-spacing: 0.22em;
+    color: rgba(255,255,255,0.6); text-transform: uppercase;
+  }
+  .panel-close {
+    background: none;
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.5);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    width: 26px; height: 26px;
+    border-radius: 4px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .panel-close:hover { color: #fff; border-color: rgba(255,255,255,0.4); }
+
+  .panel-body {
+    flex: 1; overflow-y: auto;
+    padding: 16px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .panel-body::-webkit-scrollbar { width: 4px; }
+  .panel-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 2px; }
+
+  /* ── Param group ── */
+  .param-group { display: flex; flex-direction: column; gap: 6px; }
+  .param-title {
+    font-size: 9px; letter-spacing: 0.2em;
+    color: rgba(255,255,255,0.6); text-transform: uppercase;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    padding-bottom: 5px;
+  }
+
+  /* Three columns A / B / C, each column has its sliders stacked vertically */
+  .param-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  .param-col {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: stretch;
+  }
+  .param-col-header {
+    font-size: 8px; letter-spacing: 0.14em;
+    color: rgba(255,255,255,0.6); text-transform: uppercase;
+    text-align: center;
+  }
+  /* Each slider row inside a column: label above, slider, value */
+  .col-slider-item {
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .col-slider-sublabel {
+    font-size: 8px; letter-spacing: 0.06em;
+    color: rgba(255,255,255,0.25); text-transform: uppercase;
+    text-align: center;
+  }
+  input[type=range].param-slider {
+    -webkit-appearance: none; width: 100%; height: 3px;
+    background: rgba(255,255,255,0.15); border-radius: 2px; outline: none;
+  }
+  input[type=range].param-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px;
+    border-radius: 50%; background: #fff; cursor: pointer;
+  }
+  .col-slider-val {
+    font-size: 9px; color: rgba(255,255,255,0.6);
+    font-family: 'Share Tech Mono', monospace;
+    text-align: center;
+  }
+
+  /* ── Freq / Damping: 3 inputs in a row ── */
+  .input-group { display: flex; flex-direction: column; gap: 6px; }
+  .input-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 5px;
+  }
+  .pend-input {
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.13);
+    border-radius: 3px;
+    color: rgba(255,255,255,0.85);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    padding: 5px 4px;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .pend-input:focus { border-color: rgba(255,255,255,0.38); }
+  .pend-input.error { border-color: rgba(255,80,80,0.7); background: rgba(255,0,0,0.08); }
+  .input-col-header {
+    font-size: 8px; letter-spacing: 0.14em;
+    color: rgba(255,255,255,0.6); text-transform: uppercase;
+    text-align: center;
+  }
+
+  .settings-divider { height: 1px; background: rgba(255,255,255,0.05); }
+
+  /* ── Welcome screen ── */
+  #welcome {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    cursor: pointer;
+    transition: opacity 0.8s ease;
+  }
+  #welcome.fade-out {
+    opacity: 0;
+    pointer-events: none;
+  }
+  #welcome img {
+    width: min(35vw, 35vh);
+    height: min(35vw, 35vh);
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+  }
+  #welcome-placeholder {
+    width: min(35vw, 35vh);
+    height: min(35vw, 35vh);
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04);
+  }
+  #welcome-text {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #welcome h1 {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(2rem, 8vw, 4rem);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: #fff;
+    font-weight: 400;
+  }
+  #welcome p {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(0.6rem, 2.5vw, 0.85rem);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+  }
+
+  .menu-label {
+    font-size: 9px; letter-spacing: 0.18em;
+    color: rgba(255,255,255,0.35); text-transform: uppercase;
+  }
+  .color-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 7px; }
+  .color-swatch {
+    width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent; transition: transform 0.12s, border-color 0.12s;
+  }
+  .color-swatch:hover    { transform: scale(1.15); }
+  .color-swatch.selected { border-color: #fff; transform: scale(1.1); }
+</style>
+</head>
+<body>
+
+<canvas id="trailCanvas"></canvas>
+<canvas id="animCanvas"></canvas>
+
+<!-- ── Settings panel ── -->
+<div id="settingsPanel">
+  <div class="panel-header">
+    <span class="panel-title">Settings</span>
+    <button class="panel-close" id="panelCloseBtn">✕</button>
+  </div>
+  <div class="panel-body">
+
+    <!-- A / B / C column headers - shared across all params -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+      <div class="param-col-header">A</div>
+      <div class="param-col-header">B</div>
+      <div class="param-col-header">C</div>
+    </div>
+
+    <!-- ── Amplitude X ── -->
+    <div class="param-group">
+      <div class="param-title">Amplitude X</div>
+      <div class="param-cols">
+        <div class="param-col">
+          <input type="range" class="param-slider" id="a1x" min="-1" max="1" step="0.01" value="1">
+          <div class="col-slider-val" id="a1x_val">1.00</div>
+        </div>
+        <div class="param-col">
+          <input type="range" class="param-slider" id="a2x" min="-1" max="1" step="0.01" value="1">
+          <div class="col-slider-val" id="a2x_val">1.00</div>
+        </div>
+        <div class="param-col">
+          <input type="range" class="param-slider" id="a3x" min="-1" max="1" step="0.01" value="1">
+          <div class="col-slider-val" id="a3x_val">1.00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Amplitude Y ── -->
+    <div class="param-group">
+      <div class="param-title">Amplitude Y</div>
+      <div class="param-cols">
+        <div class="param-col">
+          <input type="range" class="param-slider" id="a1y" min="-1" max="1" step="0.01" value="1">
+          <div class="col-slider-val" id="a1y_val">1.00</div>
+        </div>
+        <div class="param-col">
+          <input type="range" class="param-slider" id="a2y" min="-1" max="1" step="0.01" value="1">
+          <div class="col-slider-val" id="a2y_val">1.00</div>
+        </div>
+        <div class="param-col">
+          <input type="range" class="param-slider" id="a3y" min="-1" max="1" step="0.01" value="1">
+          <div class="col-slider-val" id="a3y_val">1.00</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-divider"></div>
+
+    <!-- ── Phase X ── -->
+    <div class="param-group">
+      <div class="param-title">Phase X <span style="color:rgba(255,255,255,0.4);font-size:8px">deg</span></div>
+      <div class="input-cols">
+        <input class="pend-input" id="p1x" value="0">
+        <input class="pend-input" id="p2x" value="90">
+        <input class="pend-input" id="p3x" value="0">
+      </div>
+    </div>
+
+    <!-- ── Phase Y ── -->
+    <div class="param-group">
+      <div class="param-title">Phase Y <span style="color:rgba(255,255,255,0.4);font-size:8px">deg</span></div>
+      <div class="input-cols">
+        <input class="pend-input" id="p1y" value="90">
+        <input class="pend-input" id="p2y" value="0">
+        <input class="pend-input" id="p3y" value="0">
+      </div>
+    </div>
+
+    <div class="settings-divider"></div>
+
+    <!-- ── Frequency ── -->
+    <div class="input-group">
+      <div class="param-title">Frequency <span style="color:rgba(255,255,255,0.4);font-size:8px">Hz</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:2px;">
+        <div class="input-col-header">A</div>
+        <div class="input-col-header">B</div>
+        <div class="input-col-header">C</div>
+      </div>
+      <div class="input-cols">
+        <input class="pend-input" id="f1" value="1">
+        <input class="pend-input" id="f2" value="0.98">
+        <input class="pend-input" id="f3" value="1">
+      </div>
+    </div>
+
+    <!-- ── Damping ── -->
+    <div class="input-group">
+      <div class="param-title">Damping <span style="color:rgba(255,255,255,0.4);font-size:8px">sec</span></div>
+      <div class="input-cols">
+        <input class="pend-input" id="td1" value="0">
+        <input class="pend-input" id="td2" value="0">
+        <input class="pend-input" id="td3" value="0">
+      </div>
+    </div>
+
+    <button class="btn" id="defaultsBtn" style="width:100%;">Defaults</button>
+
+  </div>
+</div>
+
+<!-- ── Bottom UI ── -->
+<div id="ui">
+  <div class="ui-row">
+    <div style="position:relative">
+      <div id="colorMenu">
+        <div class="menu-label">Trail Color</div>
+        <div class="color-grid" id="colorGrid"></div>
+      </div>
+      <button class="btn" id="colorBtn">Color</button>
+    </div>
+    <button class="btn" id="settingsBtn">Settings</button>
+    <button class="btn" id="fadeBtn">Fade</button>
+    <button class="btn" id="speedBtn">Speed 1×</button>
+  </div>
+  <div class="ui-row">
+    <button class="btn" id="playBtn">Pause</button>
+    <button class="btn" id="hideBtn">Hide</button>
+    <button class="btn" id="clearBtn">Clear</button>
+    <button class="btn" id="resetBtn">Reset</button>
+  </div>
+</div>
+
+<script>
+// ── Canvases ──────────────────────────────────────────────────────────
+const trailC = document.getElementById('trailCanvas');
+const animC  = document.getElementById('animCanvas');
+const tCtx   = trailC.getContext('2d');
+const aCtx   = animC.getContext('2d');
+
+function resize() {
+  trailC.width = animC.width = window.innerWidth;
+  trailC.height = animC.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ── Physics constants ─────────────────────────────────────────────────
+const R = 400;
+function getDrawScale() {
+  return Math.min(window.innerWidth, window.innerHeight) / 1200;
+}
+
+// ── State ─────────────────────────────────────────────────────────────
+let color = '#ffffff';
+let fadeEnabled = false;
+let paused = false;
+let hidden = false;
+let uiHideTimer = null;
+const SPEEDS = [1, 2, 4, 8, 16, 32, 64, 128];
+let speedIdx = 0;
+
+let a1x, a1y, p1x, p1y, f1, td1;
+let a2x, a2y, p2x, p2y, f2, td2;
+let a3x, a3y, p3x, p3y, f3, td3;
+
+let t = 0.0;
+const dt = 0.001;
+let curX = 0, curY = 0;
+let prevX = null, prevY = null;
+let fadeAccMs = 0;
+
+// ── Read params ───────────────────────────────────────────────────────
+function readFloat(id) {
+  const el = document.getElementById(id);
+  const v  = parseFloat(el.value);
+  if (isNaN(v)) { el.classList.add('error'); return NaN; }
+  el.classList.remove('error');
+  return v;
+}
+function ampPx(normVal) { return normVal * 100; }
+
+function readParams() {
+  a1x = ampPx(parseFloat(document.getElementById('a1x').value));
+  a1y = ampPx(parseFloat(document.getElementById('a1y').value));
+  a2x = ampPx(parseFloat(document.getElementById('a2x').value));
+  a2y = ampPx(parseFloat(document.getElementById('a2y').value));
+  a3x = ampPx(parseFloat(document.getElementById('a3x').value));
+  a3y = ampPx(parseFloat(document.getElementById('a3y').value));
+  p1x = readFloat('p1x') * Math.PI / 180;
+  p1y = readFloat('p1y') * Math.PI / 180;
+  p2x = readFloat('p2x') * Math.PI / 180;
+  p2y = readFloat('p2y') * Math.PI / 180;
+  p3x = readFloat('p3x') * Math.PI / 180;
+  p3y = readFloat('p3y') * Math.PI / 180;
+  f1  = readFloat('f1');  f2  = readFloat('f2');  f3  = readFloat('f3');
+  const rawTd1 = readFloat('td1');
+  const rawTd2 = readFloat('td2');
+  const rawTd3 = readFloat('td3');
+  td1 = rawTd1 === 0 ? Infinity : rawTd1;
+  td2 = rawTd2 === 0 ? Infinity : rawTd2;
+  td3 = rawTd3 === 0 ? Infinity : rawTd3;
+}
+
+// ── Swing ─────────────────────────────────────────────────────────────
+function swing() {
+  const x1 = a1x * Math.exp(-t / td1) * Math.sin(2 * Math.PI * f1 * t + p1x);
+  const y1 = a1y * Math.exp(-t / td1) * Math.sin(2 * Math.PI * f1 * t + p1y);
+  const x2 = a2x * Math.exp(-t / td2) * Math.sin(2 * Math.PI * f2 * t + p2x);
+  const y2 = a2y * Math.exp(-t / td2) * Math.sin(2 * Math.PI * f2 * t + p2y);
+  const x3 = a3x * Math.exp(-t / td3) * Math.sin(2 * Math.PI * f3 * t + p3x);
+  const y3 = a3y * Math.exp(-t / td3) * Math.sin(2 * Math.PI * f3 * t + p3y);
+  const CD = Math.sqrt(Math.pow(R + x2 - x1, 2) + Math.pow(R + y1 - y2, 2));
+  const gamma =
+    Math.acos(Math.max(-1, Math.min(1, CD / (2 * R)))) -
+    Math.acos(Math.max(-1, Math.min(1, (R + y1 - y2) / CD)));
+  curX = x1 - R * Math.sin(gamma) - x3;
+  curY = R + y1 - R * Math.cos(gamma) - y3;
+}
+
+// ── Sim → screen ──────────────────────────────────────────────────────
+function simToScreen(sx, sy) {
+  const scale = getDrawScale() * 2;
+  const s2 = Math.SQRT1_2;
+  return {
+    screenX: window.innerWidth  / 2 + (sx * s2 - sy * s2) * scale,
+    screenY: window.innerHeight / 2 - (sx * s2 + sy * s2) * scale
+  };
+}
+
+// ── Trail ─────────────────────────────────────────────────────────────
+function addTrailPoint() {
+  const { screenX, screenY } = simToScreen(curX, curY);
+  if (prevX !== null) {
+    tCtx.strokeStyle = color;
+    tCtx.lineWidth   = 0.8;
+    tCtx.lineJoin    = 'round';
+    tCtx.lineCap     = 'round';
+    tCtx.globalAlpha = 0.85;
+    tCtx.beginPath();
+    tCtx.moveTo(prevX, prevY);
+    tCtx.lineTo(screenX, screenY);
+    tCtx.stroke();
+    tCtx.globalAlpha = 1;
+  }
+  prevX = screenX; prevY = screenY;
+}
+
+// ── Fade ──────────────────────────────────────────────────────────────
+// Identical to orbital: integer pixel decay via getImageData/putImageData.
+// Subtract 1 from every RGBA channel every 275ms.
+// A fully bright pixel (255) takes 255 × 275ms ≈ 70 seconds to vanish.
+// Timing is ms-based so it's frame-rate independent.
+const FADE_INTERVAL_MS = 250;
+
+function decayTrailPixels() {
+  const img = tCtx.getImageData(0, 0, trailC.width, trailC.height);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] > 0) {
+      d[i]     = Math.max(0, d[i]     - 1);
+      d[i + 1] = Math.max(0, d[i + 1] - 1);
+      d[i + 2] = Math.max(0, d[i + 2] - 1);
+      d[i + 3] = Math.max(0, d[i + 3] - 1);
+    }
+  }
+  tCtx.putImageData(img, 0, 0);
+}
+
+function applyFade(elapsedMs) {
+  if (!fadeEnabled) return;
+  fadeAccMs += elapsedMs;
+  while (fadeAccMs >= FADE_INTERVAL_MS) {
+    fadeAccMs -= FADE_INTERVAL_MS;
+    decayTrailPixels();
+  }
+}
+
+// ── Animation loop ────────────────────────────────────────────────────
+let lastTs = null;
+
+function tick(ts) {
+  requestAnimationFrame(tick);
+  if (paused) return;
+
+  const elapsed = lastTs ? Math.min(ts - lastTs, 50) : 16;
+  lastTs = ts;
+
+  applyFade(elapsed);
+
+  const steps = 8 * SPEEDS[speedIdx];
+  for (let i = 0; i < steps; i++) {
+    t += dt;
+    swing();
+    addTrailPoint();
+  }
+
+  // Moving dot - only when not hidden
+  aCtx.clearRect(0, 0, animC.width, animC.height);
+  if (!hidden) {
+    const { screenX, screenY } = simToScreen(curX, curY);
+    const r = 5;
+    const glow = aCtx.createRadialGradient(screenX, screenY, 0, screenX, screenY, r * 3);
+    glow.addColorStop(0,   color);
+    glow.addColorStop(0.5, color + '88');
+    glow.addColorStop(1,   'transparent');
+    aCtx.fillStyle = glow;
+    aCtx.beginPath(); aCtx.arc(screenX, screenY, r * 3, 0, Math.PI * 2); aCtx.fill();
+    aCtx.fillStyle = '#fff';
+    aCtx.beginPath(); aCtx.arc(screenX, screenY, r * 0.5, 0, Math.PI * 2); aCtx.fill();
+  }
+}
+
+// ── Defaults (parameters only - values as loaded on page load) ────────
+const DEFAULTS = {
+  a1x: 1, a1y: 1, a2x: 1, a2y: 1, a3x: 1, a3y: 1,
+  p1x: 0, p1y: 90, p2x: 90, p2y: 0, p3x: 0, p3y: 0,
+  f1: 1, f2: 0.98, f3: 1,
+  td1: 0, td2: 0, td3: 0
+};
+
+function setDefaults() {
+  Object.keys(DEFAULTS).forEach(id => {
+    const el = document.getElementById(id);
+    el.value = DEFAULTS[id];
+    el.classList.remove('error');
+    const label = document.getElementById(id + '_val');
+    if (label) label.textContent = DEFAULTS[id].toFixed(2);
+  });
+  readParams();
+}
+
+// ── Reset (time only - all params and UI state preserved) ─────────────
+function resetTime() {
+  t = 0; prevX = null; prevY = null; lastTs = null; fadeAccMs = 0;
+  if (hidden) showUI();
+  readParams();
+  tCtx.clearRect(0, 0, trailC.width, trailC.height);
+  aCtx.clearRect(0, 0, animC.width, animC.height);
+  paused = false;
+  document.getElementById('playBtn').textContent = 'Pause';
+  document.getElementById('playBtn').classList.remove('active');
+}
+
+// ── Slider live labels ────────────────────────────────────────────────
+['a1x','a1y','a2x','a2y','a3x','a3y'].forEach(id => {
+  const slider = document.getElementById(id);
+  const label  = document.getElementById(id + '_val');
+  slider.addEventListener('input', () => {
+    label.textContent = parseFloat(slider.value).toFixed(2);
+    readParams();
+  });
+});
+
+
+
+// ── Settings panel live update ────────────────────────────────────────
+document.getElementById('settingsPanel').addEventListener('input',  readParams);
+document.getElementById('settingsPanel').addEventListener('change', readParams);
+
+// ── Settings panel open/close ─────────────────────────────────────────
+function openSettings() {
+  document.getElementById('settingsPanel').classList.add('open');
+  document.getElementById('settingsBtn').classList.add('active');
+}
+function closeSettings() {
+  document.getElementById('settingsPanel').classList.remove('open');
+  document.getElementById('settingsBtn').classList.remove('active');
+}
+document.getElementById('settingsBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  document.getElementById('settingsPanel').classList.contains('open')
+    ? closeSettings() : openSettings();
+  closeColorMenu();
+});
+document.getElementById('panelCloseBtn').addEventListener('click', closeSettings);
+
+// ── Color menu ────────────────────────────────────────────────────────
+function openColorMenu() {
+  document.getElementById('colorMenu').classList.add('open');
+  document.getElementById('colorBtn').classList.add('active');
+}
+function closeColorMenu() {
+  document.getElementById('colorMenu').classList.remove('open');
+  document.getElementById('colorBtn').classList.remove('active');
+}
+document.getElementById('colorBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  document.getElementById('colorMenu').classList.contains('open')
+    ? closeColorMenu() : openColorMenu();
+});
+document.getElementById('colorMenu').addEventListener('click', e => e.stopPropagation());
+document.addEventListener('click', closeColorMenu);
+
+// ── Hide / show UI ────────────────────────────────────────────────────
+function showUI() {
+  hidden = false;
+  document.getElementById('ui').style.opacity = '';
+  document.getElementById('ui').style.pointerEvents = '';
+  document.getElementById('settingsPanel').style.opacity = '';
+  document.getElementById('settingsPanel').style.pointerEvents = '';
+  document.getElementById('hideBtn').textContent = 'Hide';
+  document.getElementById('hideBtn').classList.remove('active');
+  if (uiHideTimer) { clearTimeout(uiHideTimer); uiHideTimer = null; }
+}
+
+function hideUI() {
+  hidden = true;
+  aCtx.clearRect(0, 0, animC.width, animC.height); // hide the dot
+  document.getElementById('hideBtn').textContent = 'Show';
+  document.getElementById('hideBtn').classList.add('active');
+  // After 30s, also fade out buttons and close settings
+  uiHideTimer = setTimeout(() => {
+    closeSettings();
+    closeColorMenu();
+    document.getElementById('ui').style.opacity = '0';
+    document.getElementById('ui').style.pointerEvents = 'none';
+    document.getElementById('settingsPanel').style.opacity = '0';
+    document.getElementById('settingsPanel').style.pointerEvents = 'none';
+  }, 30000);
+}
+
+// Click anywhere on canvas to restore UI
+animC.addEventListener('click', () => { if (hidden) showUI(); });
+trailC.addEventListener('click', () => { if (hidden) showUI(); });
+
+// ── Buttons ───────────────────────────────────────────────────────────
+document.getElementById('playBtn').addEventListener('click', () => {
+  paused = !paused; lastTs = null;
+  document.getElementById('playBtn').textContent = paused ? 'Play' : 'Pause';
+  document.getElementById('playBtn').classList.toggle('active', paused);
+});
+
+document.getElementById('hideBtn').addEventListener('click', () => {
+  hidden ? showUI() : hideUI();
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  tCtx.clearRect(0, 0, trailC.width, trailC.height);
+  prevX = null; prevY = null;
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  closeColorMenu(); resetTime();
+});
+
+document.getElementById('defaultsBtn').addEventListener('click', () => {
+  setDefaults();
+});
+
+document.getElementById('fadeBtn').addEventListener('click', () => {
+  fadeEnabled = !fadeEnabled;
+  document.getElementById('fadeBtn').classList.toggle('active', fadeEnabled);
+});
+
+document.getElementById('speedBtn').addEventListener('click', () => {
+  speedIdx = (speedIdx + 1) % SPEEDS.length;
+  const s = SPEEDS[speedIdx];
+  document.getElementById('speedBtn').textContent = 'Speed ' + s + '×';
+  document.getElementById('speedBtn').classList.toggle('active', s > 1);
+});
+
+// ── Colors ────────────────────────────────────────────────────────────
+const COLORS = [
+  { name:'Red',    hex:'#ff3333' },
+  { name:'Orange', hex:'#ff8c00' },
+  { name:'Yellow', hex:'#ffe033' },
+  { name:'Green',  hex:'#33ff66' },
+  { name:'Blue',   hex:'#3388ff' },
+  { name:'Purple', hex:'#a033ff' },
+  { name:'Pink',   hex:'#ff44bb' },
+  { name:'White',  hex:'#ffffff' },
+  { name:'Grey',   hex:'#888888' },
+  { name:'Black',  hex:'#111111' },
+];
+const grid = document.getElementById('colorGrid');
+COLORS.forEach(c => {
+  const sw = document.createElement('div');
+  sw.className = 'color-swatch' + (c.hex === color ? ' selected' : '');
+  sw.style.background = c.hex;
+  sw.title = c.name;
+  sw.addEventListener('click', () => {
+    color = c.hex;
+    document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+    sw.classList.add('selected');
+  });
+  grid.appendChild(sw);
+});
+
+// ── Boot ──────────────────────────────────────────────────────────────
+resetTime();
+requestAnimationFrame(tick);
+</script>
+<div id="welcome">
+    <img src="harmonograph.png" alt="Harmonograph">
+  <div id="welcome-text">
+    <h1>Harmonograph</h1>
+    <p>Three pendulums. One line.</p>
+  </div>
+</div>
+<script>
+(function() {
+  const w = document.getElementById('welcome');
+  function dismiss() {
+    w.classList.add('fade-out');
+    setTimeout(() => w.remove(), 800);
+  }
+  setTimeout(dismiss, 5000);
+  w.addEventListener('click', dismiss);
+  w.addEventListener('touchstart', dismiss, { passive: true });
+})();
+</script>
+
+</body>
+</html>
