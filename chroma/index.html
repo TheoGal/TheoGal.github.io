@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHROMA — Live Color Scanner</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --accent: #00ffcc;
+    --accent2: #ff2d78;
+    --bg: #0a0a0f;
+    --panel: rgba(10,10,20,0.85);
+  }
+
+  body {
+    background: var(--bg);
+    color: #fff;
+    font-family: 'Share Tech Mono', monospace;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  #viewfinder {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: #000;
+  }
+
+  #video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  #canvas { display: none; }
+
+  .corner {
+    position: absolute;
+    width: 18px; height: 18px;
+    border-color: rgba(0,255,204,0.35);
+    border-style: solid;
+    z-index: 5;
+  }
+  .corner.tl { top: 14px; left: 14px; border-width: 2px 0 0 2px; }
+  .corner.tr { top: 14px; right: 14px; border-width: 2px 2px 0 0; }
+  .corner.bl { bottom: 14px; left: 14px; border-width: 0 0 2px 2px; }
+  .corner.br { bottom: 14px; right: 14px; border-width: 0 2px 2px 0; }
+
+  #label-top {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.35em;
+    color: rgba(255,255,255,0.45);
+    z-index: 10;
+    white-space: nowrap;
+  }
+  #label-top span { color: var(--accent); }
+
+  #crosshair {
+    position: absolute;
+    top: 35%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 10;
+    width: 60px;
+    height: 60px;
+    pointer-events: none;
+    transition: width 0.15s, height 0.15s;
+  }
+  .ch-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    box-shadow: 0 0 8px var(--accent), inset 0 0 8px rgba(0,255,204,0.15);
+    animation: pulse-ring 2s ease-in-out infinite;
+  }
+  .ch-h, .ch-v {
+    position: absolute;
+    background: var(--accent);
+    box-shadow: 0 0 4px var(--accent);
+  }
+  .ch-h { width: 100%; height: 1.5px; top: 50%; transform: translateY(-50%); }
+  .ch-v { height: 100%; width: 1.5px; left: 50%; transform: translateX(-50%); }
+  #crosshair::before, #crosshair::after {
+    content: '';
+    position: absolute;
+    width: 10px; height: 10px;
+    border-color: var(--accent2);
+    border-style: solid;
+    box-shadow: 0 0 6px var(--accent2);
+  }
+  #crosshair::before { top: -8px; left: -8px; border-width: 2px 0 0 2px; }
+  #crosshair::after  { bottom: -8px; right: -8px; border-width: 0 2px 2px 0; }
+  .ch-dot {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 6px #fff;
+  }
+  @keyframes pulse-ring {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.08); }
+  }
+
+  #hud {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+  }
+  #hud-panel {
+    background: var(--panel);
+    backdrop-filter: blur(18px) saturate(1.4);
+    border-top: 1px solid rgba(0,255,204,0.15);
+    padding: 16px 20px 12px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  #swatch {
+    width: 68px; height: 68px;
+    border-radius: 10px;
+    border: 2px solid rgba(255,255,255,0.12);
+    flex-shrink: 0;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+    position: relative;
+  }
+  #swatch::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(0,0,0,0.3);
+  }
+  #info { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  #hex-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.6rem;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,255,204,0.5);
+  }
+  #rgb-val {
+    font-size: 0.65rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+  #copy-btn {
+    flex-shrink: 0;
+    background: transparent;
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.18s;
+    text-transform: uppercase;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  #copy-btn:hover { background: rgba(0,255,204,0.1); }
+  #copy-btn.copied { border-color: var(--accent2); color: var(--accent2); }
+
+  /* controls row: slider + camera/mirror buttons */
+  #controls-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px 8px;
+    background: var(--panel);
+    border-top: 1px solid rgba(0,255,204,0.08);
+  }
+  .slider-label, #radius-val {
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    color: rgba(0,255,204,0.5);
+    white-space: nowrap;
+  }
+  #radius-val { min-width: 34px; text-align: right; }
+  #radius-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 2px;
+    background: rgba(0,255,204,0.2);
+    border-radius: 2px;
+    outline: none;
+  }
+  #radius-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    cursor: pointer;
+  }
+  #radius-slider::-moz-range-thumb {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    cursor: pointer;
+    border: none;
+  }
+
+  .hud-btn {
+    flex-shrink: 0;
+    background: transparent;
+    border: 1.5px solid rgba(0,255,204,0.3);
+    color: rgba(0,255,204,0.6);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+  .hud-btn:hover { background: rgba(0,255,204,0.08); color: var(--accent); }
+  .hud-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 10px rgba(0,255,204,0.2);
+  }
+
+  #history-strip {
+    display: flex;
+    gap: 8px;
+    padding: 8px 20px 14px;
+    background: var(--panel);
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-height: 50px;
+  }
+  #history-strip::-webkit-scrollbar { display: none; }
+  .hist-swatch {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    border: 1.5px solid rgba(255,255,255,0.1);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .hist-swatch:hover { transform: scale(1.2); box-shadow: 0 0 10px rgba(255,255,255,0.3); }
+
+  #start-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    text-align: center;
+    padding: 32px;
+  }
+  #start-screen h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem;
+    letter-spacing: 0.2em;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+  #start-screen p {
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 0.12em;
+    line-height: 1.7;
+    max-width: 280px;
+  }
+  #start-btn {
+    margin-top: 8px;
+    background: linear-gradient(135deg, var(--accent), #00ccaa);
+    color: #000;
+    border: none;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: bold;
+    letter-spacing: 0.2em;
+    padding: 14px 36px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  #error-msg {
+    font-size: 0.75rem;
+    color: var(--accent2);
+    letter-spacing: 0.1em;
+    display: none;
+    margin-top: 8px;
+  }
+
+  #flash {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 40;
+    transition: opacity 0.08s;
+  }
+</style>
+</head>
+<body>
+
+<div id="viewfinder">
+  <div class="corner tl"></div>
+  <div class="corner tr"></div>
+  <div class="corner bl"></div>
+  <div class="corner br"></div>
+
+  <div id="label-top">CHROMA &nbsp;<span>●</span>&nbsp; LIVE SCANNER</div>
+
+  <video id="video" autoplay playsinline muted></video>
+  <canvas id="canvas"></canvas>
+
+  <div id="crosshair">
+    <div class="ch-ring"></div>
+    <div class="ch-h"></div>
+    <div class="ch-v"></div>
+    <div class="ch-dot"></div>
+  </div>
+
+  <div id="flash"></div>
+
+  <div id="hud">
+    <div id="hud-panel">
+      <div id="swatch"></div>
+      <div id="info">
+        <div id="hex-val">#474638</div>
+        <div id="rgb-val">rgb(71, 70, 56)</div>
+      </div>
+      <button id="copy-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="9" y="9" width="13" height="13" rx="2"/>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        <span id="copy-label">COPY</span>
+      </button>
+    </div>
+    <div id="controls-row">
+      <span class="slider-label">RADIUS</span>
+      <input type="range" id="radius-slider" min="1" max="80" value="6">
+      <span id="radius-val">6px</span>
+      <!-- camera + mirror buttons injected here by JS if needed -->
+    </div>
+    <div id="history-strip"></div>
+  </div>
+</div>
+
+<div id="start-screen">
+  <h1>CHROMA</h1>
+  <p>Point your camera at any surface.<br>The crosshair samples colors in real time.</p>
+  <button id="start-btn">ENABLE CAMERA</button>
+  <div id="error-msg">Camera access denied. Please allow camera in browser settings.</div>
+</div>
+
+<script>
+  const video        = document.getElementById('video');
+  const canvas       = document.getElementById('canvas');
+  const ctx          = canvas.getContext('2d', { willReadFrequently: true });
+  const swatch       = document.getElementById('swatch');
+  const hexVal       = document.getElementById('hex-val');
+  const rgbVal       = document.getElementById('rgb-val');
+  const copyBtn      = document.getElementById('copy-btn');
+  const copyLabel    = document.getElementById('copy-label');
+  const startBtn     = document.getElementById('start-btn');
+  const startScreen  = document.getElementById('start-screen');
+  const errorMsg     = document.getElementById('error-msg');
+  const histStrip    = document.getElementById('history-strip');
+  const flash        = document.getElementById('flash');
+  const radiusSlider = document.getElementById('radius-slider');
+  const radiusValEl  = document.getElementById('radius-val');
+  const crosshair    = document.getElementById('crosshair');
+  const controlsRow  = document.getElementById('controls-row');
+
+  let currentHex    = '#474638';
+  let sampleRadius  = 6;
+  let cameras       = [];      // list of videoinput devices
+  let cameraIndex   = 0;       // which one is active
+  let mirrorOverride = null;   // null = auto, true/false = manual
+
+  // ── Radius slider ──────────────────────────────────────────
+  radiusSlider.addEventListener('input', () => {
+    sampleRadius = parseInt(radiusSlider.value);
+    radiusValEl.textContent = sampleRadius + 'px';
+    const size = 40 + (sampleRadius / 80) * 100;
+    crosshair.style.width  = size + 'px';
+    crosshair.style.height = size + 'px';
+  });
+
+  // ── Mirror logic ───────────────────────────────────────────
+  // Auto: mirror if user-facing (front cam or single webcam)
+  function shouldMirror(device) {
+    if (mirrorOverride !== null) return mirrorOverride;
+    // If only one camera total, assume it's user-facing (laptop webcam)
+    if (cameras.length === 1) return true;
+    // Otherwise mirror only if it's the front camera
+    const label = (device.label || '').toLowerCase();
+    return label.includes('front') || label.includes('user') || label.includes('facetime');
+  }
+
+  function applyMirror(device) {
+    video.style.transform = shouldMirror(device) ? 'scaleX(-1)' : '';
+    if (mirrorBtn) {
+      mirrorBtn.classList.toggle('active', shouldMirror(device));
+    }
+  }
+
+  // ── Start a specific camera ────────────────────────────────
+  async function startCamera(device) {
+    // Stop existing tracks
+    if (video.srcObject) {
+      video.srcObject.getTracks().forEach(t => t.stop());
+    }
+    const constraints = {
+      video: device
+        ? { deviceId: { exact: device.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+        : { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+    };
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    video.srcObject = stream;
+    video.play();
+    applyMirror(device || {});
+  }
+
+  // ── Build HUD camera + mirror buttons ─────────────────────
+  let camBtn   = null;
+  let mirrorBtn = null;
+
+  function buildButtons() {
+    // Camera cycle button — only if more than 1 camera
+    if (cameras.length > 1 && !camBtn) {
+      camBtn = document.createElement('button');
+      camBtn.className = 'hud-btn';
+      camBtn.title = 'Switch camera';
+      camBtn.innerHTML = '⇄ CAM';
+      camBtn.addEventListener('click', async () => {
+        cameraIndex = (cameraIndex + 1) % cameras.length;
+        mirrorOverride = null; // reset override on camera switch
+        await startCamera(cameras[cameraIndex]);
+      });
+      controlsRow.appendChild(camBtn);
+    }
+
+    // Mirror override button — always show
+    if (!mirrorBtn) {
+      mirrorBtn = document.createElement('button');
+      mirrorBtn.className = 'hud-btn';
+      mirrorBtn.title = 'Toggle mirror';
+      mirrorBtn.innerHTML = '⇆ MIR';
+      mirrorBtn.addEventListener('click', () => {
+        // Toggle: if currently mirrored, unmirror and vice versa
+        const current = video.style.transform === 'scaleX(-1)';
+        mirrorOverride = !current;
+        applyMirror(cameras[cameraIndex] || {});
+      });
+      controlsRow.appendChild(mirrorBtn);
+    }
+  }
+
+  // ── Init ───────────────────────────────────────────────────
+  startBtn.addEventListener('click', async () => {
+    try {
+      // First request permission with preferred rear cam
+      await startCamera(null);
+
+      // Now enumerate — labels are only available after permission granted
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      cameras = devices.filter(d => d.kind === 'videoinput');
+
+      // Find which camera is currently active and set index
+      const activeTrack = video.srcObject.getVideoTracks()[0];
+      const activeLabel = activeTrack ? activeTrack.label : '';
+      const idx = cameras.findIndex(c => c.label === activeLabel);
+      cameraIndex = idx >= 0 ? idx : 0;
+
+      buildButtons();
+      applyMirror(cameras[cameraIndex] || {});
+
+      startScreen.style.display = 'none';
+      requestAnimationFrame(tick);
+    } catch (e) {
+      errorMsg.style.display = 'block';
+    }
+  });
+
+  // ── Sample loop ────────────────────────────────────────────
+  function tick() {
+    if (video.readyState === 4) {
+      canvas.width  = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0);
+
+      const cx = canvas.width  >> 1;
+      const cy = Math.round(canvas.height * 0.35);
+      const r  = sampleRadius;
+      const d  = ctx.getImageData(cx - r, cy - r, r * 2 || 1, r * 2 || 1).data;
+
+      let R = 0, G = 0, B = 0;
+      const pixels = d.length / 4;
+      for (let i = 0; i < d.length; i += 4) {
+        R += d[i]; G += d[i + 1]; B += d[i + 2];
+      }
+      R = Math.round(R / pixels);
+      G = Math.round(G / pixels);
+      B = Math.round(B / pixels);
+
+      const hex = '#' + [R, G, B].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+      currentHex = hex;
+
+      swatch.style.background = hex;
+      hexVal.textContent = hex;
+      rgbVal.textContent = `rgb(${R}, ${G}, ${B})`;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ── Copy ───────────────────────────────────────────────────
+  copyBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(currentHex).catch(() => {});
+    copyLabel.textContent = 'COPIED!';
+    copyBtn.classList.add('copied');
+    flash.style.opacity = '0.18';
+    setTimeout(() => flash.style.opacity = '0', 120);
+    addHistory(currentHex);
+    setTimeout(() => { copyLabel.textContent = 'COPY'; copyBtn.classList.remove('copied'); }, 1500);
+  });
+
+  // ── History ────────────────────────────────────────────────
+  const histColors = [];
+  function addHistory(hex) {
+    if (histColors[0] === hex) return;
+    histColors.unshift(hex);
+    if (histColors.length > 20) histColors.pop();
+    histStrip.innerHTML = '';
+    histColors.forEach(h => {
+      const el = document.createElement('div');
+      el.className = 'hist-swatch';
+      el.style.background = h;
+      el.title = h;
+      el.addEventListener('click', () => {
+        navigator.clipboard.writeText(h).catch(() => {});
+        el.style.transform = 'scale(1.35)';
+        setTimeout(() => el.style.transform = '', 300);
+      });
+      histStrip.appendChild(el);
+    });
+  }
+</script>
+</body>
+</html>
