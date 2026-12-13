@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <link rel="icon" href="https://raw.githubusercontent.com/TheoGal/teledrome/main/docs/icon.png">
+  <title>Color Mixer</title>
+  <style>
+    :root {
+      --panel-bg: rgba(18, 18, 18, 0.72);
+      --panel-border: rgba(255, 255, 255, 0.18);
+      --text: #ffffff;
+      --muted: rgba(255, 255, 255, 0.7);
+      --field-bg: rgba(0, 0, 0, 0.42);
+      --field-border: rgba(255, 255, 255, 0.22);
+      --thumb: #ffffff;
+      --r: 0;
+      --g: 0;
+      --b: 0;
+      --a: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    body {
+      height: 100svh;
+      background-color: #fff;
+      background-image:
+        linear-gradient(45deg, #111 25%, transparent 25%),
+        linear-gradient(-45deg, #111 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #111 75%),
+        linear-gradient(-45deg, transparent 75%, #111 75%);
+      background-size: 34px 34px;
+      background-position: 0 0, 0 17px, 17px -17px, -17px 0;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(var(--r), var(--g), var(--b), var(--a));
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .panel {
+      width: min(640px, 100%);
+      border: 1px solid var(--panel-border);
+      border-radius: 22px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 18px 52px rgba(0, 0, 0, 0.34);
+      padding: clamp(14px, 2.6vw, 24px);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(24px, 4.6vw, 38px);
+      line-height: 1;
+      letter-spacing: -0.06em;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: clamp(14px, 3vw, 22px);
+    }
+
+    .field-wrap {
+      display: grid;
+      gap: 5px;
+    }
+
+    label {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      min-height: 38px;
+      border: 1px solid var(--field-border);
+      border-radius: 12px;
+      background: var(--field-bg);
+      color: #fff;
+      font: 700 clamp(14px, 2.4vw, 18px) / 1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      text-align: center;
+      outline: none;
+      padding: 8px 10px;
+    }
+
+    input[type="text"]:focus {
+      border-color: rgba(255, 255, 255, 0.65);
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12);
+    }
+
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: clamp(8px, 2.4vw, 18px);
+      align-items: end;
+    }
+
+    .slider-card {
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .value {
+      font: 800 clamp(12px, 2.4vw, 16px) / 1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #fff;
+      min-height: 16px;
+    }
+
+    .range-shell {
+      height: clamp(170px, 34svh, 280px);
+      width: clamp(36px, 8vw, 52px);
+      position: relative;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      padding: 12px 0;
+      touch-action: none;
+    }
+
+    .visual-slider {
+      position: relative;
+      width: 10px;
+      height: calc(100% - 24px);
+      border-radius: 99px;
+      background: rgba(255,255,255,0.2);
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .visual-slider::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--pos, 0%);
+      border-radius: 99px;
+      background: linear-gradient(to top, rgba(255,255,255,0.25), var(--accent));
+    }
+
+    .visual-slider::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: var(--pos, 0%);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--thumb);
+      border: 3px solid var(--accent);
+      box-shadow: 0 2px 10px rgba(0,0,0,.35);
+      transform: translate(-50%, 50%);
+    }
+
+    input[type="range"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .dot {
+      width: clamp(30px, 7vw, 40px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      text-shadow: 0 1px 4px rgba(0,0,0,.7);
+    }
+
+    .alpha .dot {
+      color: #fff;
+      background-color: #fff;
+      background-image:
+        linear-gradient(45deg, #111 25%, transparent 25%),
+        linear-gradient(-45deg, #111 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #111 75%),
+        linear-gradient(-45deg, transparent 75%, #111 75%);
+      background-size: 14px 14px;
+      background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+    }
+
+    .hint {
+      margin: 14px 0 0;
+      text-align: center;
+      color: rgba(255,255,255,.66);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+
+
+    @media (max-height: 760px) and (min-width: 561px) {
+      .panel {
+        padding: 14px 18px;
+      }
+
+      h1 {
+        font-size: 30px;
+        margin-bottom: 9px;
+      }
+
+      .fields {
+        margin-bottom: 14px;
+      }
+
+      .range-shell {
+        height: 220px;
+      }
+
+      .hint {
+        margin-top: 10px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app {
+        align-items: stretch;
+        padding-top: 12px;
+        padding-bottom: 12px;
+      }
+
+      .panel {
+        min-height: calc(100svh - 24px);
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+        align-content: center;
+        border-radius: 22px;
+      }
+
+      .fields {
+        grid-template-columns: 1fr;
+      }
+
+      .sliders {
+        gap: 8px;
+      }
+
+      .range-shell {
+        height: min(300px, 38svh);
+        width: 100%;
+        min-width: 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="overlay" id="overlay"></div>
+
+  <main class="app">
+    <section class="panel" aria-label="Color mixer">
+      <h1>Color Mixer</h1>
+
+      <div class="fields">
+        <div class="field-wrap">
+          <label for="hexField">HEX</label>
+          <input id="hexField" type="text" value="#000000" spellcheck="false" inputmode="text" />
+        </div>
+        <div class="field-wrap">
+          <label for="rgbaField">RGBA</label>
+          <input id="rgbaField" type="text" value="rgba(0, 0, 0, 1)" spellcheck="false" inputmode="text" />
+        </div>
+      </div>
+
+      <div class="sliders">
+        <div class="slider-card" style="--accent:#ff2b2b">
+          <div class="value" id="rValue">0</div>
+          <div class="range-shell" data-slider="r"><div class="visual-slider" id="rVisual"></div><input id="r" type="range" min="0" max="255" value="0" aria-label="Red" /></div>
+          <div class="dot">R</div>
+        </div>
+
+        <div class="slider-card" style="--accent:#13c85d">
+          <div class="value" id="gValue">0</div>
+          <div class="range-shell" data-slider="g"><div class="visual-slider" id="gVisual"></div><input id="g" type="range" min="0" max="255" value="0" aria-label="Green" /></div>
+          <div class="dot">G</div>
+        </div>
+
+        <div class="slider-card" style="--accent:#2585ff">
+          <div class="value" id="bValue">0</div>
+          <div class="range-shell" data-slider="b"><div class="visual-slider" id="bVisual"></div><input id="b" type="range" min="0" max="255" value="0" aria-label="Blue" /></div>
+          <div class="dot">B</div>
+        </div>
+
+        <div class="slider-card alpha" style="--accent:#ffffff">
+          <div class="value" id="aValue">100%</div>
+          <div class="range-shell" data-slider="a"><div class="visual-slider" id="aVisual"></div><input id="a" type="range" min="0" max="100" value="100" aria-label="Alpha" /></div>
+          <div class="dot">A</div>
+        </div>
+      </div>
+
+      <p class="hint">Move the sliders or paste a HEX/RGBA value. Transparency reveals the checkerboard underneath.</p>
+    </section>
+  </main>
+
+  <script>
+    const root = document.documentElement;
+    const sliders = {
+      r: document.getElementById('r'),
+      g: document.getElementById('g'),
+      b: document.getElementById('b'),
+      a: document.getElementById('a')
+    };
+    const visuals = {
+      r: document.getElementById('rVisual'),
+      g: document.getElementById('gVisual'),
+      b: document.getElementById('bVisual'),
+      a: document.getElementById('aVisual')
+    };
+    const labels = {
+      r: document.getElementById('rValue'),
+      g: document.getElementById('gValue'),
+      b: document.getElementById('bValue'),
+      a: document.getElementById('aValue')
+    };
+    const hexField = document.getElementById('hexField');
+    const rgbaField = document.getElementById('rgbaField');
+
+    let state = { r: 0, g: 0, b: 0, a: 1 };
+    let syncingFields = false;
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function toHexPart(value) {
+      return value.toString(16).padStart(2, '0').toUpperCase();
+    }
+
+    function stateToHex() {
+      return `#${toHexPart(state.r)}${toHexPart(state.g)}${toHexPart(state.b)}`;
+    }
+
+    function alphaText() {
+      return Number(state.a.toFixed(2)).toString();
+    }
+
+    function stateToRgba() {
+      return `rgba(${state.r}, ${state.g}, ${state.b}, ${alphaText()})`;
+    }
+
+    function setState(next, updateTextFields = true) {
+      state = {
+        r: clamp(Math.round(next.r), 0, 255),
+        g: clamp(Math.round(next.g), 0, 255),
+        b: clamp(Math.round(next.b), 0, 255),
+        a: clamp(Number(next.a), 0, 1)
+      };
+
+      root.style.setProperty('--r', state.r);
+      root.style.setProperty('--g', state.g);
+      root.style.setProperty('--b', state.b);
+      root.style.setProperty('--a', state.a);
+
+      sliders.r.value = state.r;
+      sliders.g.value = state.g;
+      sliders.b.value = state.b;
+      sliders.a.value = Math.round(state.a * 100);
+
+      visuals.r.style.setProperty('--pos', `${(state.r / 255) * 100}%`);
+      visuals.g.style.setProperty('--pos', `${(state.g / 255) * 100}%`);
+      visuals.b.style.setProperty('--pos', `${(state.b / 255) * 100}%`);
+      visuals.a.style.setProperty('--pos', `${state.a * 100}%`);
+
+      labels.r.textContent = state.r;
+      labels.g.textContent = state.g;
+      labels.b.textContent = state.b;
+      labels.a.textContent = `${Math.round(state.a * 100)}%`;
+
+      if (updateTextFields) {
+        syncingFields = true;
+        hexField.value = stateToHex();
+        rgbaField.value = stateToRgba();
+        syncingFields = false;
+      }
+    }
+
+    function parseHex(input) {
+      const clean = input.trim().replace(/^#/, '');
+      if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+        return {
+          r: parseInt(clean[0] + clean[0], 16),
+          g: parseInt(clean[1] + clean[1], 16),
+          b: parseInt(clean[2] + clean[2], 16),
+          a: state.a
+        };
+      }
+      if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+        return {
+          r: parseInt(clean.slice(0, 2), 16),
+          g: parseInt(clean.slice(2, 4), 16),
+          b: parseInt(clean.slice(4, 6), 16),
+          a: state.a
+        };
+      }
+      return null;
+    }
+
+    function parseRgba(input) {
+      const match = input.trim().match(/^rgba?\s*\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+)\s*)?\)$/i);
+      if (!match) return null;
+
+      return {
+        r: clamp(Number(match[1]), 0, 255),
+        g: clamp(Number(match[2]), 0, 255),
+        b: clamp(Number(match[3]), 0, 255),
+        a: match[4] === undefined ? state.a : clamp(Number(match[4]), 0, 1)
+      };
+    }
+
+    Object.values(sliders).forEach(slider => {
+      slider.addEventListener('input', () => {
+        setState({
+          r: Number(sliders.r.value),
+          g: Number(sliders.g.value),
+          b: Number(sliders.b.value),
+          a: Number(sliders.a.value) / 100
+        });
+      });
+    });
+
+    document.querySelectorAll('.range-shell').forEach(shell => {
+      const channel = shell.dataset.slider;
+      const input = sliders[channel];
+
+      function updateFromPointer(event) {
+        event.preventDefault();
+        const rect = shell.getBoundingClientRect();
+        const pad = 18;
+        const usableTop = rect.top + pad;
+        const usableBottom = rect.bottom - pad;
+        const usableHeight = Math.max(1, usableBottom - usableTop);
+        const ratio = clamp((usableBottom - event.clientY) / usableHeight, 0, 1);
+        const max = Number(input.max);
+        input.value = Math.round(ratio * max);
+        setState({
+          r: Number(sliders.r.value),
+          g: Number(sliders.g.value),
+          b: Number(sliders.b.value),
+          a: Number(sliders.a.value) / 100
+        });
+      }
+
+      shell.addEventListener('pointerdown', event => {
+        shell.setPointerCapture(event.pointerId);
+        updateFromPointer(event);
+      });
+
+      shell.addEventListener('pointermove', event => {
+        if (shell.hasPointerCapture(event.pointerId)) updateFromPointer(event);
+      });
+    });
+
+    hexField.addEventListener('focus', () => hexField.select());
+    rgbaField.addEventListener('focus', () => rgbaField.select());
+
+    hexField.addEventListener('input', () => {
+      if (syncingFields) return;
+      const parsed = parseHex(hexField.value);
+      if (parsed) setState(parsed);
+    });
+
+    rgbaField.addEventListener('input', () => {
+      if (syncingFields) return;
+      const parsed = parseRgba(rgbaField.value);
+      if (parsed) setState(parsed);
+    });
+
+    hexField.addEventListener('blur', () => {
+      const parsed = parseHex(hexField.value);
+      if (parsed) setState(parsed);
+      else hexField.value = stateToHex();
+    });
+
+    rgbaField.addEventListener('blur', () => {
+      const parsed = parseRgba(rgbaField.value);
+      if (parsed) setState(parsed);
+      else rgbaField.value = stateToRgba();
+    });
+
+    setState(state);
+  </script>
+</body>
+</html>
