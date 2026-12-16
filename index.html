@@ -175,7 +175,7 @@
   .shot.fit img { position: absolute; inset: 16px; width: calc(100% - 32px); height: calc(100% - 32px); object-fit: contain; object-position: center; }
   .shot.pair { display: grid; grid-template-columns: 1fr 34%; gap: 10px; padding: 14px; align-items: center; background: radial-gradient(circle at 30% 30%, var(--stage-a), var(--stage-b)); }
   .shot.pair img { border-radius: 8px; height: auto; }
-  .shot.pair img:last-child { border-radius: 10px; }
+  .shot.pair img.phone { border-radius: 10px; }
 
   .body { padding: 22px 22px 20px; display: flex; flex-direction: column; flex: 1; }
   .title { display: flex; align-items: center; gap: 14px; margin-top: -50px; }
@@ -299,7 +299,7 @@
       </article>
 
       <article class="card">
-        <div class="shot"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/tonos/main/desktop-screenshot.png" alt="Tonos tone generator"></div>
+        <div class="shot"><img class="t-dark" loading="lazy" src="https://raw.githubusercontent.com/TheoGal/tonos/main/desktop-screenshot.png" alt="Tonos tone generator"><img class="t-light" loading="lazy" src="https://raw.githubusercontent.com/TheoGal/tonos/main/desktop-screenshot-light.png" alt="Tonos tone generator"></div>
         <div class="body">
           <div class="title"><div class="icon"><img src="https://raw.githubusercontent.com/TheoGal/tonos/main/icons/icon-192.png" alt=""></div><h3>Tonos</h3></div>
           <div class="tags"><span>Browser</span><span>Desktop</span><span>Mobile</span></div>
@@ -312,7 +312,7 @@
       </article>
 
       <article class="card">
-        <div class="shot"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/lumidi/main/desktop-screenshot.png" alt="Lumidi"></div>
+        <div class="shot"><img class="t-dark" loading="lazy" src="https://raw.githubusercontent.com/TheoGal/lumidi/main/desktop-screenshot.png" alt="Lumidi"><img class="t-light" loading="lazy" src="https://raw.githubusercontent.com/TheoGal/lumidi/main/desktop-screenshot-light.png" alt="Lumidi"></div>
         <div class="body">
           <div class="title"><div class="icon"><img src="https://raw.githubusercontent.com/TheoGal/lumidi/main/icons/android-chrome-192x192.png" alt=""></div><h3>Lumidi</h3></div>
           <div class="tags"><span>Browser</span><span>MIDI</span></div>
@@ -407,7 +407,7 @@
       </article>
 
       <article class="card">
-        <div class="shot pair"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/scan-inbox/main/desktop-screenshot.png" alt="scan-inbox on desktop"><img loading="lazy" src="https://raw.githubusercontent.com/TheoGal/scan-inbox/main/phone-screenshot.png" alt="scan-inbox on a phone"></div>
+        <div class="shot pair"><img class="t-dark" loading="lazy" src="https://raw.githubusercontent.com/TheoGal/scan-inbox/main/desktop-screenshot.png" alt="Scan Inbox on desktop"><img class="t-light" loading="lazy" src="https://raw.githubusercontent.com/TheoGal/scan-inbox/main/desktop-screenshot-light.png" alt="Scan Inbox on desktop"><img class="t-dark phone" loading="lazy" src="https://raw.githubusercontent.com/TheoGal/scan-inbox/main/phone-screenshot.png" alt="Scan Inbox on a phone"><img class="t-light phone" loading="lazy" src="https://raw.githubusercontent.com/TheoGal/scan-inbox/main/phone-screenshot-light.png" alt="Scan Inbox on a phone"></div>
         <div class="body">
           <div class="title"><div class="icon"><img src="https://raw.githubusercontent.com/TheoGal/scan-inbox/main/logo.png" alt=""></div><h3>Scan Inbox</h3></div>
           <div class="tags"><span>Self-hosted</span><span>Docker</span></div>
